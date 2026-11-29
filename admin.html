@@ -179,8 +179,60 @@ body.admin-menu-open{overflow:hidden}
 }
 /* Explicit admin authentication errors visible on phones */
 #le-err{display:none;white-space:normal;overflow-wrap:anywhere;line-height:1.8;margin-top:12px;color:#b91c1c;font-size:13px;font-weight:600;text-align:center}
-.kf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;padding:14px}.kf-review{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}.kf-top,.kf-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.kf-meta{font-size:12px;color:var(--muted);line-height:1.9;margin-top:7px}.kf-actions{justify-content:flex-start;margin-top:12px}@media(max-width:600px){.kf-grid{padding:10px;grid-template-columns:minmax(0,1fr)}}
-.kf-list{padding:0 14px 14px;display:grid;gap:8px}.kf-line{border:1px solid var(--border);background:var(--white);border-radius:10px;min-width:0;overflow:hidden}.kf-line-main{display:flex;align-items:center;gap:12px;padding:11px 14px;flex-wrap:wrap}.kf-line-name{flex:1;min-width:140px;display:flex;flex-direction:column;gap:3px}.kf-line-name small,.kf-line-date{color:var(--muted);font-size:12px}.kf-line-detail{display:none;border-top:1px solid var(--border);padding:12px 14px}.kf-line.expanded .kf-line-detail{display:block}@media(max-width:600px){.kf-line-main{gap:8px}.kf-line-date{width:100%;order:4}.kf-list{padding:0 8px 10px}}
+.kf-line{border:1px solid var(--border);background:var(--white);border-radius:10px;min-width:0;overflow:hidden}
+.kf-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* Transfer-review cards and their native disclosure controls */
+.kf-workspace{padding:clamp(12px,2.5vw,24px);container-type:inline-size}
+.kf-heading{font-size:16px;margin-block-end:12px}
+.kf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-block-end:18px}
+.kf-stat{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:9px 12px}
+.kf-stat strong{display:block;font-size:21px;line-height:1.25}
+.kf-stat span{font-size:12px;color:var(--muted)}
+.kf-stat-review{background:var(--al)}
+.kf-error{margin:0 0 12px;color:var(--red);font-size:13px}
+.kf-card-list{display:grid;gap:10px}
+.kf-card{border:1px solid var(--border);border-inline-start:3px solid var(--border);border-radius:13px;background:var(--white);min-width:0}
+.kf-card[data-tone="review"]{border-inline-start-color:#b78d33}
+.kf-card[data-tone="live"]{border-inline-start-color:var(--teal)}
+.kf-summary{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto auto;gap:14px;padding:12px 16px;min-height:62px;list-style:none;cursor:pointer}
+.kf-summary::-webkit-details-marker{display:none}
+.kf-summary:focus-visible{outline:2px solid var(--teal);outline-offset:-3px;border-radius:9px}
+.kf-card[data-tone="review"] .kf-summary{background:color-mix(in srgb,var(--al) 32%,var(--white));border-radius:9px}
+.kf-title{min-width:0;overflow-wrap:anywhere}
+.kf-title strong{font-size:15px;display:block}
+.kf-title small,.kf-date{font-size:12px;color:var(--muted)}
+.kf-disclosure{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:7px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.kf-disclosure svg{width:12px;height:12px;flex:none;transition:transform .15s}
+.kf-card[open] .kf-disclosure svg{transform:rotate(180deg)}
+.kf-hide-label,.kf-card[open] .kf-show-label{display:none}
+.kf-card[open] .kf-hide-label{display:inline}
+.kf-body{border-top:1px solid var(--border);padding:16px;display:grid;gap:16px;overflow-wrap:anywhere}
+.kf-profile{display:grid;gap:16px;align-items:start}
+.kf-profile:has(.kf-media){grid-template-columns:minmax(0,230px) minmax(0,1fr)}
+.kf-media{margin:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)}
+.kf-media img{display:block;width:100%;max-height:220px;object-fit:contain}
+.kf-media figcaption{color:var(--muted);font-size:12px;padding:6px 9px;border-top:1px solid var(--border)}
+.kf-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:8px}
+.kf-fact{padding:7px 9px;background:var(--bg);border:1px solid var(--border);border-radius:8px;min-width:0}
+.kf-fact dt{font-size:11px;color:var(--muted)}
+.kf-fact dd{font-size:13px;font-weight:700}
+.kf-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kf-info > section{padding:11px;border:1px solid var(--border);border-radius:9px;min-width:0}
+.kf-info h4,.kf-revision h4{font-size:13px;margin-block-end:4px}
+.kf-info p,.kf-note{font-size:13px;color:var(--muted);margin-block:3px}
+.kf-decision,.kf-revision{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px}
+.kf-decision .kf-actions{margin-block-start:7px}
+.kf-revision .kf-profile{margin-block-start:9px}
+@container (max-width:580px){
+ .kf-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .kf-summary{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:10px}
+ .kf-summary .bge{justify-self:end}
+ .kf-date{align-self:center}
+ .kf-disclosure{justify-self:end}
+ .kf-body{padding:10px;gap:11px}
+ .kf-profile:has(.kf-media),.kf-info{grid-template-columns:minmax(0,1fr)}
+ .kf-media img{max-height:175px}
+}
 
 /* Compact admin advertisements: cards do not stretch across the entire desktop */
 #pg-ads :is(#ads-wrap,#ads-history-wrap){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
@@ -317,7 +369,6 @@ body.dark{--admin-gold-ink:#ffe0a0;--admin-gold-wash:#3d2d18;--admin-review:#2d2
   .ct .tw{max-width:100%;overscroll-behavior-inline:contain}
   .ct .tw th,.ct .tw td{white-space:nowrap}
   .ct .office-card-actions .btn,.ct .ad-card-actions .btn,.ct .kf-actions .btn{min-height:44px}
-  .ct .kf-line-main>button{min-height:44px}
   .office-details-dialog{padding:12px}
 }
 </style>
@@ -1082,46 +1133,85 @@ async function loadKf(){
  if(kfStatus)kfStatus.textContent=kfRejected+' مرفوض · '+expiredCount+' منتهي';
  const badgeAll=document.getElementById('kf-badge');if(badgeAll){badgeAll.textContent=String(kfPending);badgeAll.style.display=kfPending?'inline-flex':'none';}
  if(!aKf.length){w.innerHTML=eh('لا توجد طلبات نقل كفالة');return;}
- const pending=pendingCount;
- const badge=document.getElementById('kf-badge');if(badge){badge.textContent=String(pending);badge.style.display=pending?'inline-flex':'none';}
- w.innerHTML=(editError?'<p role="alert">تعذّر تحميل التعديلات. أعد تحميل الصفحة.</p>':'')+'<div style="padding:14px;font-weight:700">طلبات نقل الكفالة: '+aKf.length+' | بانتظار المراجعة: '+pending+' | منتهي: '+expiredCount+'</div><div class="kf-list">'+aKf.map(k=>{
- const edit=editsByAd.get(k.id);
- const expired=isExpired(k);
+
+ const ordered=[...aKf].sort((a,b)=>Number(needsKfReview(b))-Number(needsKfReview(a)));
+ function needsKfReview(k){return !isExpired(k)&&(k.review_status==='pending_review'||editsByAd.has(k.id));}
+ const totals=[['كل الطلبات',aKf.length],['بانتظار المراجعة',pendingCount],['منشور',kfPublished],['منتهي',expiredCount]];
+ w.innerHTML='<section class="kf-workspace" aria-labelledby="kf-list-title">'
+   +'<h2 class="kf-heading" id="kf-list-title">طلبات نقل الكفالة</h2>'
+   +(editError?'<p class="kf-error" role="alert">تعذّر تحميل التعديلات. أعد تحميل الصفحة.</p>':'')
+   +'<div class="kf-stats">'+totals.map(([label,total],index)=>'<div class="kf-stat'+(index===1?' kf-stat-review':'')+'"><strong>'+total+'</strong><span>'+label+'</span></div>').join('')+'</div>'
+   +'<div class="kf-card-list">'+ordered.map(k=>kfReviewCard(k,editsByAd.get(k.id),isExpired(k),Boolean(editError))).join('')+'</div></section>';
+}
+
+function kfReviewCard(k,edit,expired,editError){
  const rejected=!edit&&k.review_status==='rejected'&&!k.is_active;
  const status=expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
+ const tone=expired||rejected||status==='موقوف'?'closed':status==='منشور'?'live':'review';
+ const badge=tone==='closed'?'expired':tone==='live'?'active':'pending';
  const remaining=k.is_active&&k.ends_at?Math.max(0,Math.ceil((new Date(k.ends_at)-Date.now())/86400000)):null;
- const details='<div class="kf-meta">الجنسية: '+kfSafe(k.nationality)+' | العمر: '+kfSafe(k.age)+' | الخبرة: '+kfSafe(k.experience_years)+' سنة | المدة: '+kfSafe(k.ad_days)+' يوم</div><div class="kf-meta">المهارات: '+kfSafe((k.skills||[]).join('، ')||'غير محددة')+'</div><div class="kf-meta">سبب النقل: '+kfSafe(k.reason)+'</div><div class="kf-meta">اسم الكفيل: '+kfSafe(k.sponsor_display_name)+' | الهاتف: <span dir="ltr">'+kfSafe(k.contact_phone)+'</span></div><div class="kf-meta">تاريخ الطلب: '+fd(k.created_at)+' | انتهاء العرض: '+(k.is_active?fd(k.ends_at):'يحدد عند النشر')+(remaining!==null?' | المتبقي: '+remaining+' يوم':'')+'</div>';
  const declarationReview=k.launch_evidence_ref?.startsWith('advertiser-declarations:');
  const verification=k.launch_verified_at
-   ? '<p class="kf-meta">'+(declarationReview?'اعتمدت الإدارة الطلب بناءً على إقرارات المعلن في ':'تم توثيق صفة المعلن وموافقة العامل في ')+fd(k.launch_verified_at)+'</p>'
+   ? '<p class="kf-note">'+(declarationReview?'اعتمدت الإدارة الطلب بناءً على إقرارات المعلن في ':'تم توثيق صفة المعلن وموافقة العامل في ')+fd(k.launch_verified_at)+'</p>'
    : !expired&&k.review_status!=='rejected'
      ? k.launch_declarations_at&&k.review_status==='pending_review'
-       ? '<p class="kf-meta">أقرّ المعلن بصفته وموافقة العامل وصحة البيانات. راجع التفاصيل ثم اعتمد الطلب أو ارفضه.</p>'
-       : '<p class="kf-meta">هذا الطلب يحتاج توثيق التحقق قبل نشره.</p><button class="btn btn-o btn-s" onclick="verifyTransfer(\''+k.id+'\')">توثيق التحقق</button>'
+       ? '<p class="kf-note">أقرّ المعلن بصفته وموافقة العامل وصحة البيانات. راجع التفاصيل قبل اتخاذ القرار.</p>'
+       : '<p class="kf-note">هذا الطلب يحتاج توثيق التحقق قبل نشره.</p><button class="btn btn-o btn-s" onclick="verifyTransfer(\''+k.id+'\')">توثيق التحقق</button>'
      : '';
- const actions=expired?`<p class="kf-meta">انتهت فترة الإعلان وهو غير ظاهر للزوار.</p><button class="btn btn-d btn-s" onclick="deleteKf('${k.id}','expired',this)">حذف الإعلان</button>`:rejected?`<div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf('${k.id}','rejected',this)">حذف الطلب</button></div>`:'<div class="kf-actions">'+(!edit&&!editError&&k.review_status==='pending_review'?'<button class="btn btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">اعتماد ونشر</button><button class="btn btn-o btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'')+(k.is_active?'<button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'stop\')">إيقاف</button>':k.review_status==='approved'?'<button class="btn btn-s" onclick="reviewKf(\''+k.id+'\',\'resume\')">استئناف إن لم تنتهِ المدة</button>':'')+'</div>';
- return '<article class="kf-line"><div class="kf-line-main"><div class="kf-line-name"><strong>'+kfSafe(k.worker_name)+'</strong><small>'+kfSafe(k.profession)+' — '+kfSafe(k.emirate)+'</small></div><span class="bge '+(expired?'expired':(k.is_active&&k.launch_verified_at)?'active':'pending')+'">'+status+'</span><span class="kf-line-date">'+fd(k.created_at)+'</span><button type="button" class="btn btn-o btn-s" onclick="this.closest(\'.kf-line\').classList.toggle(\'expanded\')">التفاصيل</button></div><div class="kf-line-detail">'+details+kfReviewFields(k)+verification+actions+(edit&&!expired?kfEditReview(edit):'')+'</div></article>';
- }).join('')+'</div>';
+ let actions='';
+ if(expired){
+  actions='<p class="kf-note">انتهت فترة الإعلان وهو غير ظاهر للزوار.</p><div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'expired\',this)">حذف الإعلان</button></div>';
+ }else if(rejected){
+  actions='<div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'rejected\',this)">حذف الطلب</button></div>';
+ }else{
+  const decision=!edit&&!editError&&k.review_status==='pending_review'
+    ?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">اعتماد ونشر</button><button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'';
+  const visibility=k.is_active?'<button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'stop\')">إيقاف</button>'
+    :k.review_status==='approved'?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'resume\')">استئناف إن لم تنتهِ المدة</button>':'';
+  if(decision||visibility)actions='<div class="kf-actions">'+decision+visibility+'</div>';
+ }
+ const profileFacts=[
+  ['الجنسية',k.nationality],['العمر',k.age],['الخبرة',k.experience_years==null?null:k.experience_years+' سنة'],
+  ['مدة الإعلان',k.ad_days==null?null:k.ad_days+' يوم'],['الراتب',k.monthly_salary],['الديانة',k.religion],['الوضع الحالي',k.current_status]
+ ];
+ const settings='<div class="kf-info"><section><h4>المهارات وسبب النقل</h4><p>'+kfSafe(k.skills?.length?k.skills.join('، '):'غير محددة')+'</p><p>سبب النقل: '+kfSafe(k.reason)+'</p></section>'
+   +'<section><h4>بيانات المعلن</h4><p>اسم الكفيل: '+kfSafe(k.sponsor_display_name)+'</p><p>الهاتف: <bdi dir="ltr">'+kfSafe(k.contact_phone)+'</bdi></p>'
+   +'<p>انتهاء العرض: '+(k.is_active?fd(k.ends_at):'يحدد عند النشر')+(remaining!==null?' · المتبقي '+remaining+' يوم':'')+'</p></section>'
+   +kfPublicationSettings(k)+'</div>';
+ return '<details class="kf-card" data-tone="'+tone+'"><summary class="kf-summary"><span class="kf-title"><strong>'+kfSafe(k.worker_name)
+   +'</strong><small>'+kfSafe(k.profession)+' · '+kfSafe(k.emirate)+'</small></span>'
+   +'<span class="bge '+badge+'">'+status+'</span><span class="kf-date">'+fd(k.created_at)+'</span>'
+   +'<span class="kf-disclosure"><span class="kf-show-label">التفاصيل</span><span class="kf-hide-label">إخفاء التفاصيل</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></summary>'
+   +'<div class="kf-body"><div class="kf-profile">'+kfReviewPhoto(k)+kfFactGrid(profileFacts)+'</div>'+settings
+   +(verification||actions?'<section class="kf-decision" aria-label="إجراءات المراجعة">'+verification+actions+'</section>':'')
+   +(edit&&!expired?kfEditReview(edit):'')+'</div></details>';
 }
-function kfReviewFields(ad, full=false){
- const labels=full?{
+
+function kfFactGrid(fields){
+ return '<dl class="kf-facts">'+fields.map(([label,value])=>'<div class="kf-fact"><dt>'+label+'</dt><dd>'+kfSafe(Array.isArray(value)?value.join('، '):value)+'</dd></div>').join('')+'</dl>';
+}
+function kfReviewPhoto(ad){
+ const value=String(ad.review_photo_url||ad.worker_photo_url||'');
+ const safePhoto=(value.length<=700000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value))
+   ||value.startsWith(SU+'/storage/v1/object/sign/saahl-kafala-photos/');
+ return safePhoto?'<figure class="kf-media"><img alt="صورة العامل" loading="lazy" src="'+kfSafe(value)+'"><figcaption>'+
+   (ad.publish_worker_photo?'موافقة نشر الصورة مسجّلة':'صورة خاصة للمراجعة')+'</figcaption></figure>':'';
+}
+function kfPublicationSettings(ad){
+ return '<section><h4>موافقة النشر والتواصل</h4><p>الصورة: '+(ad.publish_worker_photo?'مسموح بالنشر':'خاصة')
+   +' · الجنسية والمهارات: '+(ad.publish_worker_details?'مسموح بالنشر':'خاصة')+'</p><p>واتساب: '+(ad.whatsapp_contact_allowed?'موافق':'غير مفعّل')+'</p></section>';
+}
+function kfEditReview(edit){
+ const ad=edit.draft;
+ const labels={
   worker_name:'الاسم',nationality:'الجنسية',age:'العمر',profession:'المهنة',experience_years:'الخبرة',
   emirate:'الإمارة',skills:'المهارات',reason:'سبب النقل',contact_phone:'الهاتف',sponsor_display_name:'الكفيل',
   monthly_salary:'الراتب',religion:'الديانة',current_status:'الوضع الحالي'
- }:{monthly_salary:'الراتب',religion:'الديانة',current_status:'الوضع الحالي'};
- const lines=Object.entries(labels).map(([key,label])=>'<div class="kf-meta">'+label+': '+kfSafe(Array.isArray(ad[key])?ad[key].join('، '):ad[key])+'</div>').join('');
- const value=String(ad.review_photo_url||ad.worker_photo_url||'');
- const safePhoto=(value.length<=700000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value))
-   || value.startsWith(SU+'/storage/v1/object/sign/saahl-kafala-photos/');
- const visibility='<div class="kf-meta">موافقة النشر العام: '+(ad.publish_worker_photo?'الصورة':'الصورة خاصة')
-   +' · '+(ad.publish_worker_details?'الجنسية والمهارات':'الجنسية والمهارات خاصة')+'</div>'
-   +'<div class="kf-meta">تواصل المعلن عبر واتساب: '+(ad.whatsapp_contact_allowed?'موافق':'غير مفعّل')+'</div>';
- return lines+visibility+(safePhoto?'<img alt="صورة العامل" loading="lazy" style="max-width:100%;max-height:180px;object-fit:contain" src="'+kfSafe(value)+'">':'');
-}
-function kfEditReview(edit){
- return '<hr><h4>التعديل المقترح</h4>'+kfReviewFields(edit.draft,true)
-  +`<div class="kf-actions"><button class="btn btn-s" onclick="reviewKfEdit('${edit.ad_id}','${edit.revision}',true)">اعتماد التعديل</button>
-  <button class="btn btn-o btn-s" onclick="reviewKfEdit('${edit.ad_id}','${edit.revision}',false)">رفض التعديل</button></div>`;
+ };
+ return '<section class="kf-revision"><h4>التعديل المقترح</h4><div class="kf-profile">'+kfReviewPhoto(ad)
+   +kfFactGrid(Object.entries(labels).map(([key,label])=>[label,ad[key]]))+'</div><div class="kf-info">'+kfPublicationSettings(ad)+'</div>'
+   +'<div class="kf-actions"><button class="btn btn-p btn-s" onclick="reviewKfEdit(\''+edit.ad_id+'\',\''+edit.revision+'\',true)">اعتماد التعديل</button>'
+   +'<button class="btn btn-d btn-s" onclick="reviewKfEdit(\''+edit.ad_id+'\',\''+edit.revision+'\',false)">رفض التعديل</button></div></section>';
 }
 async function reviewKfEdit(id,revision,approve){
  if(!confirm(approve?'اعتماد التعديل المقترح؟':'رفض التعديل المقترح؟'))return;
