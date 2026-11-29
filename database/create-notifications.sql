@@ -1,4 +1,4 @@
--- SAAHL-2 in-app announcements. No historical rows or existing tables are modified.
+-- Saahl Plus in-app announcements. No historical rows or existing tables are modified.
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   target text not null check(target in ('all','offices','sponsors')),

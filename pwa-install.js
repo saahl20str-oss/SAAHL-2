@@ -20,7 +20,7 @@
     if (ios) return safari
       ? 'في Safari افتح «المشاركة»، ثم اختر «إضافة إلى الشاشة الرئيسية». فعّل «فتح كتطبيق ويب» إذا ظهر، ثم اضغط «إضافة».'
       : 'افتح هذه الصفحة في Safari. من «المشاركة» اختر «إضافة إلى الشاشة الرئيسية»، ثم اضغط «إضافة».';
-    if (edge && !android) return 'اضغط رمز التثبيت في شريط العنوان إن ظهر. للتثبيت من زر ساهل-2 مباشرة، حدّث Edge إلى الإصدار 158 أو أحدث. يمكنك أيضًا التثبيت من ⋯ ← المزيد من الأدوات ← التطبيقات.';
+    if (edge && !android) return 'اضغط رمز التثبيت في شريط العنوان إن ظهر. للتثبيت من زر ساهل+ مباشرة، حدّث Edge إلى الإصدار 158 أو أحدث. يمكنك أيضًا التثبيت من ⋯ ← المزيد من الأدوات ← التطبيقات.';
     if (android) return 'افتح قائمة ⋮ في المتصفح، واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» بحسب الخيار المتاح.';
     if (chrome) return 'في Chrome اضغط رمز التثبيت في شريط العنوان، أو افتح قائمة ⋮ ثم «البث والحفظ والمشاركة» واختر «تثبيت الصفحة كتطبيق» إذا ظهر.';
     if (safari) return 'في Safari على Mac، افتح «المشاركة» أو قائمة «ملف»، ثم اختر «إضافة إلى Dock». إذا لم يظهر الخيار، جرّب Chrome أو Edge.';
@@ -31,7 +31,7 @@
     const complete = isInstalled();
     for (const button of buttons) {
       button.disabled = complete || busy;
-      button.textContent = complete ? 'ساهل-2 مثبت' : busy ? 'جارٍ التثبيت…' : 'تثبيت ساهل-2';
+      button.textContent = complete ? 'ساهل+ مثبت' : busy ? 'جارٍ التثبيت…' : 'تثبيت ساهل+';
     }
     if (guideAction) {
       guideAction.hidden = complete || (!pendingPrompt && !busy);
@@ -49,7 +49,7 @@
     guide.setAttribute('aria-labelledby', 'saahl-install-guide-title');
     const title = document.createElement('h2');
     title.id = 'saahl-install-guide-title';
-    title.textContent = 'تثبيت ساهل-2';
+    title.textContent = 'تثبيت ساهل+';
     const steps = document.createElement('p');
     steps.textContent = instructions();
     const close = document.createElement('button');
@@ -145,7 +145,7 @@
       const worker = new URL('./sw.js', directory);
       if (worker.origin === location.origin) {
         navigator.serviceWorker.register(worker.href, {scope:directory.pathname, updateViaCache:'none'})
-          .catch(error => console.warn('تعذّر تسجيل خدمة تثبيت ساهل-2', error.message));
+          .catch(error => console.warn('تعذّر تسجيل خدمة تثبيت ساهل+', error.message));
       }
     }
   }

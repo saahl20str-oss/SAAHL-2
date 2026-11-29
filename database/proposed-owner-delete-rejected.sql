@@ -1,4 +1,4 @@
--- SAAHL-2: additive, PIN-verified deletion of rejected, inactive transfer requests.
+-- Saahl Plus: additive, PIN-verified deletion of rejected, inactive transfer requests.
 -- Existing public.kafala_manage_request and expired deletion are NOT modified.
 -- No data changes at migration time. A user-triggered call deletes only an authenticated rejected request.
 CREATE OR REPLACE FUNCTION public.kafala_delete_rejected_owner(p_number text, p_pin text)

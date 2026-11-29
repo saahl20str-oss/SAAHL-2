@@ -1,4 +1,4 @@
-name: SAAHL-2 production live browser check
+name: Saahl Plus production live browser check
 on:
   workflow_dispatch:
   pull_request:

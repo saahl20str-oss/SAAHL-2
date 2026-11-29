@@ -5,12 +5,12 @@ const offlinePage = `<!doctype html>
 <html lang="ar" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ساهل-2 — الاتصال بالإنترنت</title>
+<title>ساهل+ — الاتصال بالإنترنت</title>
 <style>
 body{box-sizing:border-box;max-width:36rem;margin:12vh auto;padding:20px;background:#fbf7ec;color:#19283b;font:16px/1.8 system-ui,sans-serif}
 h1{font-size:1.7rem}a{display:inline-block;background:#19283b;color:#fff;border-radius:8px;padding:8px 14px}
 </style>
-<h1>ساهل-2</h1>
+<h1>ساهل+</h1>
 <p>تعذّر الاتصال بالإنترنت. اتصل بالشبكة ثم حاول مرة أخرى.</p>
 <a href="${launcher.href}">إعادة المحاولة</a>
 </html>`;
