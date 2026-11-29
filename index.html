@@ -860,6 +860,15 @@ function readSaahlAdDetails(ad){
  return {values,lines};
 }
 function getSaahlAdCopy(ad){
+ if(ad.kind==='transfer'){
+  const reference=ad.id.slice(0,8).toUpperCase();
+  const headline=ad.profession||'عامل لنقل الكفالة';
+  return {headline,meta:['نقل الكفالة',ad.emirate,'إعلان '+reference],lines:[
+   'المهنة: '+headline,
+   ...(ad.emirate?['الإمارة: '+ad.emirate]:[]),
+   'مرجع الإعلان: '+reference
+  ]};
+ }
  const {values,lines}=readSaahlAdDetails(ad);
  const type=saahlAdType(ad);
  const topic=String(ad.ad_topic||'').trim();
@@ -898,6 +907,13 @@ function openSaahlAd(ad){
   }
   links.append(link);
  };
+ if(ad.kind==='transfer'){
+  const url=new URL('kafala.html',location.href);
+  url.hash='ad='+ad.id;
+  addLink(url.href,'فتح إعلان نقل الكفالة');
+  if(!dialog.open)dialog.showModal();
+  return;
+ }
  try{
   if(copy.values['رابط العاملة']){
    const profile=new URL(copy.values['رابط العاملة'],location.href);
@@ -927,6 +943,11 @@ function saahlAdRemaining(ad){
  return mins>=1440?'متبقٍ '+Math.ceil(mins/1440)+' يوم':mins>=60?'متبقٍ '+Math.floor(mins/60)+' ساعة'+(mins%60?' و'+mins%60+' دقيقة':''):'متبقٍ '+mins+' دقيقة';
 }
 let stripAds=[];
+let stripLoadVersion=0;
+let publicStripClient;
+function saahlAdMeta(ad,copy){
+ return [copy.worker?copy.type:'',...copy.meta,saahlAdRemaining(ad)].filter(Boolean).join(' · ');
+}
 function renderSaahlStrip(){
  const strip=document.getElementById('ad-strip');
  const rail=strip.querySelector('.saahl-ad-rail');
@@ -954,7 +975,7 @@ function renderSaahlStrip(){
     title.title=copy.headline;
     const meta=document.createElement('span');
     meta.className='saahl-ad-meta';
-    meta.textContent=[copy.worker?copy.type:'',...copy.meta,saahlAdRemaining(ad)].filter(Boolean).join(' · ');
+    meta.textContent=saahlAdMeta(ad,copy);
     const button=document.createElement('button');
     button.type='button';
     button.className='saahl-ad-detail-button';
@@ -990,26 +1011,42 @@ function initSaahlStrip(){
   observer.observe(strip.querySelector('.saahl-ad-rail'));
  }
 }
-async function loadAdStrip(){
- let ads=[];
- try{
-  if(window.supabase){
-   const client=window.supabase.createClient(STRIP_SUPABASE_URL,STRIP_ANON_KEY);
-   const {data,error}=await client.from('strip_ads').select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,placement,status,starts_at,expires_at,created_at').in('status',['approved','active']).order('created_at',{ascending:false}).limit(50);
-   if(error)throw error;
-   const now=Date.now();
-   ads=(data||[]).filter(ad=>['strip','spotlight'].includes(ad.placement)&&(!ad.starts_at||Date.parse(ad.starts_at)<=now)&&(!ad.expires_at||Date.parse(ad.expires_at)>now));
-
-  }
- }catch(e){
-  console.warn('Ad strip unavailable:',e);
-  ads=stripAds.filter(ad=>!ad.expires_at||Date.parse(ad.expires_at)>Date.now());
+async function loadOfficeStripAds(client){
+ const {data,error}=await client.from('strip_ads').select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,placement,status,starts_at,expires_at,created_at').in('status',['approved','active']).order('created_at',{ascending:false}).limit(50);
+ if(error)throw error;
+ const now=Date.now();
+ return (data||[]).filter(ad=>['strip','spotlight'].includes(ad.placement)&&(!ad.starts_at||Date.parse(ad.starts_at)<=now)&&(!ad.expires_at||Date.parse(ad.expires_at)>now));
+}
+async function loadTransferStripAds(client){
+ const fetchProfiles=name=>client.rpc(name).select('id,profession,emirate,ends_at').limit(50);
+ let {data,error}=await fetchProfiles('saahl2_public_transfer_profiles_with_availability');
+ if(error&&['PGRST202','42883'].includes(error.code)){
+  ({data,error}=await fetchProfiles('saahl2_public_transfer_profiles'));
  }
+ if(error)throw error;
+ const now=Date.now();
+ return (data||[]).filter(ad=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ad.id)&&Date.parse(ad.ends_at)>now)
+  .map(({id,profession,emirate,ends_at})=>({id,kind:'transfer',profession,emirate,expires_at:ends_at}));
+}
+async function loadAdStrip(){
+ if(!window.supabase)return;
+ const request=++stripLoadVersion;
+ publicStripClient??=window.supabase.createClient(STRIP_SUPABASE_URL,STRIP_ANON_KEY,{
+  auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'saahl2-public-banner'}
+ });
+ const results=await Promise.allSettled([loadOfficeStripAds(publicStripClient),loadTransferStripAds(publicStripClient)]);
+ if(request!==stripLoadVersion)return;
+ const [offices,transfers]=results.map((result,index)=>{
+  if(result.status==='fulfilled')return result.value;
+  console.warn('Ad strip source unavailable:',result.reason);
+  return stripAds.filter(ad=>(ad.kind==='transfer')===(index===1)&&(!ad.expires_at||Date.parse(ad.expires_at)>Date.now()));
+ });
+ const ads=offices.flatMap((ad,index)=>transfers[index]?[ad,transfers[index]]:[ad]).concat(transfers.slice(offices.length));
  if(JSON.stringify(stripAds)===JSON.stringify(ads)){
   document.querySelectorAll('.saahl-ad-group').forEach(group=>{
    group.querySelectorAll('.saahl-ad-meta').forEach((meta,index)=>{
-    const ad=ads[index],copy=getSaahlAdCopy(ad);
-    meta.textContent=[copy.worker?copy.type:'',...copy.meta,saahlAdRemaining(ad)].filter(Boolean).join(' · ');
+    const ad=ads[index];
+    meta.textContent=saahlAdMeta(ad,getSaahlAdCopy(ad));
    });
   });
   return;

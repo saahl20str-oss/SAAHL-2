@@ -390,7 +390,13 @@ try {
    ad_details:'الجنسية: كينيا | رابط العاملة: '+profileUrl};
  const otherAd={id:officeId,placement:'strip',ad_topic:'خدمات مكتب ثانٍ',
    advertiser_name:'مكتب ثانٍ',ad_details:'تفاصيل الإعلان الثاني',whatsapp:'0501234567'};
- const stripSdk=`window.supabase={createClient:()=>({from:table=>({
+ const transferId='fd543210-4321-4321-4321-123456789abc';
+ const transfer={id:transferId,profession:'ميكانيكي سيارات',emirate:'أبوظبي',ends_at:'2099-01-01',whatsapp_available:false};
+ const endedTransfer={id:'fc543210-4321-4321-4321-123456789abc',profession:'إعلان منتهي تجريبي',ends_at:'2026-01-01'};
+ const stripSdk=`window.supabase={createClient:()=>({rpc(name){
+   const result={data:name==='saahl2_public_transfer_profiles_with_availability'?${JSON.stringify([transfer,endedTransfer])}:[]};
+   return {select(){return this},limit:async()=>result,then(resolve,reject){return Promise.resolve(result).then(resolve,reject)}};
+ },from:table=>({
    select(){return this},in(){return this},eq(){return this},not(){return this},order(){return this},
    limit:async()=>({data:({strip_ads:${JSON.stringify([ad,otherAd])},offices:[${JSON.stringify(office)}],workers:[${JSON.stringify(worker)}]})[table]||[]})
  })})};`;
@@ -417,10 +423,10 @@ try {
        const final=x(duration-10);
        return quarter>start+5 && middle>quarter+5 && final>middle+5 &&
          Math.abs((quarter-start)/(duration/4000)-40)<2 &&
-         original.children.length===4 && repeat.children.length===4;
+         original.children.length===6 && repeat.children.length===6;
      });
      const dividers=page.locator('.saahl-ad-group:not([aria-hidden]) .saahl-ad-divider');
-     const logoDivider=await dividers.count()===2 &&
+     const logoDivider=await dividers.count()===3 &&
        await dividers.first().evaluate(node=>getComputedStyle(node).backgroundImage.includes('/saahl-logo.png'));
      const noArrows=await page.locator('#saahl-ad-prev,#saahl-ad-next').count()===0;
      await page.emulateMedia({reducedMotion:'reduce'});
@@ -441,10 +447,22 @@ try {
        await page.goBack();
        await page.locator('#adDetailOverlay').waitFor({state:'hidden',timeout:5000});
      }
+     let transferOpened=false;
+     if(profileOpened){
+       await page.getByRole('button',{name:'عرض التفاصيل — ميكانيكي سيارات',exact:true}).click();
+       const transferLink=dialog.getByRole('link',{name:'فتح إعلان نقل الكفالة'});
+       const target=stripOrigin+'/kafala.html#ad='+transferId;
+       const exactTarget=await transferLink.getAttribute('href')===target;
+       if(exactTarget){
+         await Promise.all([page.waitForURL(target),transferLink.click()]);
+         await page.locator('#detailOv.open').waitFor({timeout:5000});
+         transferOpened=(await page.locator('#dm-name').textContent()).includes(transferId.slice(0,8).toUpperCase())&&ctx.pages().length===1;
+       }
+     }
      checks++;
-     const pass=motion&&logoDivider&&noArrows&&firstCorrect&&secondCorrect&&profileOpened&&onePage;
+     const pass=motion&&logoDivider&&noArrows&&firstCorrect&&secondCorrect&&profileOpened&&onePage&&transferOpened;
      if(!pass)fails++;
-     console.log(JSON.stringify({width,adStrip:{motion,logoDivider,noArrows,firstCorrect,secondCorrect,profileOpened,onePage,pass}}));
+     console.log(JSON.stringify({width,adStrip:{motion,logoDivider,noArrows,firstCorrect,secondCorrect,profileOpened,onePage,transferOpened,pass}}));
    }finally{await ctx.close();}
  }
  for(const asset of ['saahl-pwa-192.png','saahl-pwa-512.png','apple-touch-icon.png']){
