@@ -65,6 +65,50 @@ try {
  const secondary=['legal.html','reset-password.html','worker-consent.html','worker-publication.html','worker.html','admin-offices.html','login.html','office-dashboard.html','search.html','office-login.html','contracts.html','register-office.html','register-sponsor.html','sponsor-dashboard.html','search-choice.html','ai-search.html'];
  const compactPages=['marketplace.html','office.html','kafala.html','advertise.html','admin.html'];
  const origin='http://127.0.0.1:8765';
+ // Verify password visibility and form submission with an isolated Auth stub.
+ const recoveryContext=await browser.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true});
+ try {
+   await recoveryContext.route('**/*supabase-js@2*',route=>route.fulfill({
+     contentType:'application/javascript',
+     body:`window.passwordUpdates=0;
+       window.supabase={createClient:()=>({auth:{
+         onAuthStateChange:callback=>queueMicrotask(()=>callback('PASSWORD_RECOVERY')),
+         updateUser:async()=>{window.passwordUpdates++;return {error:null}},
+         signOut:async()=>({})
+       }})};`
+   }));
+   const recoveryPage=await recoveryContext.newPage();
+   await recoveryPage.goto(origin+'/reset-password.html#type=recovery&access_token=browser-test');
+   const form=recoveryPage.locator('#change');
+   await form.waitFor({state:'visible'});
+   const password=form.locator('#password');
+   const confirmation=form.locator('#confirm');
+   const revealPassword=form.getByRole('button',{name:'إظهار كلمة المرور الجديدة'});
+   const revealConfirmation=form.getByRole('button',{name:'إظهار تأكيد كلمة المرور'});
+   const masked=await password.getAttribute('type')==='password'&&await confirmation.getAttribute('type')==='password';
+   await password.fill('Fixture-pass-1');
+   await confirmation.fill('Fixture-pass-2');
+   await revealPassword.click();
+   const independent=await password.getAttribute('type')==='text'&&await confirmation.getAttribute('type')==='password';
+   await revealConfirmation.click();
+   await form.getByRole('button',{name:'إخفاء كلمة المرور الجديدة'}).click();
+   const shownConfirmation=await password.getAttribute('type')==='password'&&await confirmation.getAttribute('type')==='text';
+   const save=form.getByRole('button',{name:'حفظ كلمة المرور الجديدة'});
+   await save.click();
+   const feedback=recoveryPage.locator('#feedback');
+   const mismatch=(await feedback.textContent()).includes('غير متطابقتين');
+   const noPrematureSave=await recoveryPage.evaluate(()=>window.passwordUpdates===0);
+   const fits=await recoveryPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2);
+   await confirmation.fill('Fixture-pass-1');
+   await save.click();
+   await form.waitFor({state:'hidden'});
+   const saved=(await feedback.textContent()).includes('تم حفظ كلمة المرور') &&
+     await confirmation.getAttribute('type')==='password' &&
+     await recoveryPage.evaluate(()=>window.passwordUpdates===1);
+   const pass=masked&&independent&&shownConfirmation&&mismatch&&noPrematureSave&&fits&&saved;
+   checks++; if(!pass)fails++;
+   console.log(JSON.stringify({test:'Password visibility and recovery form on mobile',pass}));
+ }finally{await recoveryContext.close();}
  const toolchain=['.site-header','.office-navbar','.list-hero','.hero','.ct'];
  for(const width of [320,390,1280]){
    const ctx=await browser.newContext({viewport:{width,height:740},hasTouch:width<500});

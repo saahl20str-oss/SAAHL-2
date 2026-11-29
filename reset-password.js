@@ -3,6 +3,19 @@
   const request = el('request');
   const change = el('change');
   const feedback = message => { el('feedback').textContent = message; };
+  const saveButton = change.querySelector('button[type="submit"]');
+  for (const toggle of change.querySelectorAll('.password-toggle')) {
+    const field = el(toggle.getAttribute('aria-controls'));
+    const showPassword = visible => {
+      field.type = visible ? 'text' : 'password';
+      const action = visible ? 'إخفاء' : 'إظهار';
+      toggle.textContent = action;
+      toggle.setAttribute('aria-label', action + ' ' + toggle.dataset.fieldLabel);
+    };
+    toggle.addEventListener('click', () => showPassword(field.type === 'password'));
+    change.addEventListener('reset', () => showPassword(false));
+  }
+
   if (!window.supabase) {
     request.querySelector('button').disabled = true;
     feedback('تعذّر تحميل خدمة الاستعادة. حدّث الصفحة وحاول مرة أخرى.');
@@ -64,8 +77,7 @@
       feedback('كلمتا المرور غير متطابقتين.');
       return;
     }
-    const button = change.querySelector('button');
-    button.disabled = true;
+    saveButton.disabled = true;
     try {
       const {error} = await client.auth.updateUser({password});
       if (error) throw error;
@@ -79,6 +91,6 @@
       feedback(error?.code === 'weak_password'
         ? 'اختر كلمة مرور أقوى.'
         : 'تعذّر حفظ كلمة المرور. تحقق من صلاحية الرابط وحاول مرة أخرى.');
-    } finally { button.disabled = false; }
+    } finally { saveButton.disabled = false; }
   });
 })();
