@@ -30,7 +30,9 @@ try {
         const heights=()=>sections.map(selector=>document.querySelector(selector).offsetHeight);
         const after=heights();
         const routes=[...document.querySelectorAll('#types a.type-card')].map(card=>[
-          card.getAttribute('href'),card.querySelectorAll('.type-feat').length,card.querySelector('.type-btn').offsetHeight
+          card.getAttribute('href'),card.querySelectorAll('.type-feat').length,card.querySelector('.type-btn').offsetHeight,
+          card.querySelector('.type-name').textContent,card.querySelector('.type-feats').offsetHeight,
+          card.offsetHeight
         ]);
         rules.disabled=true;
         const before=heights();
@@ -39,7 +41,10 @@ try {
       });
       const small=width<=700;
       const routes=layout.routes.map(([route])=>route).join(',')==='marketplace.html,office.html?register=1,kafala.html';
-      const complete=routes&&layout.routes.every(([,features,tapHeight])=>features===4&&(!small||tapHeight>=44))&&layout.footerLinks===14;
+      const titles=['ابحث عن عاملة','بوابة المكاتب','نقل الكفالة'];
+      const complete=routes&&layout.routes.every(([,features,tapHeight,title,featureHeight,cardHeight],index)=>
+        features===4&&title===titles[index]&&(small?tapHeight>=44&&featureHeight===0&&cardHeight<=176:featureHeight>0)
+      )&&layout.footerLinks===14;
       const sectionsFit=small
         ? layout.after.every((height,index)=>height<layout.before[index])
         : layout.after.every((height,index)=>height===layout.before[index]);
