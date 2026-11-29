@@ -33,7 +33,7 @@ try{
  await context.route('**/*supabase-js@2*',route=>route.fulfill({status:200,contentType:'application/javascript',body:sdk}));
  const page=await context.newPage();
  await page.goto('http://127.0.0.1:8767/office.html',{waitUntil:'load'});
- const dlg=page.getByRole('dialog',{name:'إشعار من إدارة ساهل 2'});
+ const dlg=page.getByRole('dialog',{name:'إشعار من إدارة ساهل+'});
  await dlg.waitFor({state:'visible',timeout:12000});
  if(!(await dlg.getByText('إشعار اختبار المكتب').isVisible()))throw Error('Notice content missing');
  if(await page.locator('#saahl-inbox-trigger').count())throw Error('Top bell is still visible');

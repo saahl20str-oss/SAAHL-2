@@ -12,15 +12,15 @@ try {
   let deployed=false;
   for(let attempt=1;attempt<=12;attempt++) {
     try {
-      const r=await context.request.get(origin+'manifest.webmanifest?release=20261119',{timeout:20000});
+      const r=await context.request.get(origin+'manifest.webmanifest?release=20261129',{timeout:20000});
       const value=await r.text();
-      if(r.status()===200 && value.includes('ساهل 2')){deployed=true;break;}
+      if(r.status()===200 && JSON.parse(value).short_name==='ساهل+'){deployed=true;break;}
     } catch(e){ console.log('Deployment pending',String(e).slice(0,120)); }
     await wait(10000);
   }
   if(!deployed)throw Error('Updated GitHub Pages manifest did not become accessible');
   for(const name of pages){
-    const r=await page.goto(origin+name+'?release=20261119',{waitUntil:'domcontentloaded',timeout:25000});
+    const r=await page.goto(origin+name+'?release=20261129',{waitUntil:'domcontentloaded',timeout:25000});
     const state=await page.evaluate(()=>({
       css:!!document.querySelector('link[href*="mobile-first.css"]'),
       manifest:!!document.querySelector('link[rel="manifest"]'),

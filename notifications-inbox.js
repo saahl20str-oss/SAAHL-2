@@ -1,4 +1,4 @@
-/* SAAHL-2 registered-user in-app notification inbox. No push or background tracking. */
+/* Saahl Plus registered-user in-app notification inbox. No push or background tracking. */
 (() => {
  const rootUrl='https://hkfxikmpfgixrbrboxeb.supabase.co';
  const publicKey='sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -31,7 +31,7 @@
   trigger.type='button';trigger.textContent='🔔 الإشعارات';
   trigger.setAttribute('aria-expanded','false');
   panel=document.createElement('section');panel.className='saahl-inbox-panel';panel.hidden=true;
-  panel.setAttribute('aria-label','إشعارات ساهل 2');
+  panel.setAttribute('aria-label','إشعارات ساهل+');
   const heading=document.createElement('strong');heading.textContent='الإشعارات الواردة';
   const reload=document.createElement('button');reload.type='button';reload.textContent='تحديث';reload.onclick=refresh;
   const close=document.createElement('button');close.type='button';close.textContent='إغلاق';close.onclick=()=>{panel.hidden=true;trigger.setAttribute('aria-expanded','false');};

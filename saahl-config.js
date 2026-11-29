@@ -1,5 +1,5 @@
 // ===================================
-// SAAHL — إعدادات Supabase المشتركة
+// Saahl Plus — إعدادات Supabase المشتركة
 // ===================================
 const SUPABASE_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';

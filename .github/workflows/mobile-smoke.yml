@@ -1,4 +1,4 @@
-name: SAAHL-2 mobile browser smoke
+name: Saahl Plus mobile browser smoke
 on:
   pull_request:
     paths:

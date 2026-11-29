@@ -18,7 +18,7 @@ function transferWhatsAppUrl(ad, number) {
   const lines = transferInquiryDetails(ad).map(([label,value]) => label + ' • ' + value);
   const message = [
     'السلام عليكم، أود الاستفسار عن هذا العامل لنقل الكفالة. هل الإعلان ما زال متاحًا؟',
-    '', 'ساهل‑2 | ' + ad.name, ...lines, '', 'صورة العامل وتفاصيل الإعلان', link.href
+    '', 'ساهل+ | ' + ad.name, ...lines, '', 'صورة العامل وتفاصيل الإعلان', link.href
   ].join('\n');
   const whatsapp = new URL('https://wa.me/' + number);
   whatsapp.searchParams.set('text',message);
@@ -53,7 +53,7 @@ async function renderTransferInquiryCard(ad) {
   ctx.fillRect(0,149,800,3);
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  text('ساهل ٢  |  نقل الكفالة',750,53,25,'#ecd895',700);
+  text('ساهل+  |  نقل الكفالة',750,53,25,'#ecd895',700);
   text('استفسار عن عامل',750,111,42,'#ffffff',800);
   if (logo) {
     const scale = 77/Math.max(logo.naturalWidth,logo.naturalHeight);

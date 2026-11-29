@@ -1,4 +1,4 @@
-name: Verify published SAAHL-2
+name: Verify published Saahl Plus
 on:
   push:
     branches: [main]

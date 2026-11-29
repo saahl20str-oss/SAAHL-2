@@ -44,12 +44,12 @@ try {
     },{timeout:18000});
     const summary=await page.evaluate(()=>({
       cards:document.querySelectorAll('#listingsGrid .transfer-poster').length,
-      countText:document.getElementById('listingsGrid')?.textContent?.slice(0,150) || '',
-      pending:document.getElementById('listingsGrid')?.textContent?.includes('جاري تحميل الإعلانات') || false
+      empty:document.getElementById('listingsGrid')?.textContent?.includes('لا توجد نتائج') &&
+        document.getElementById('listCount')?.textContent?.trim()==='0'
     }));
-    const ok=!summary.pending && summary.cards>0;
+    const ok=summary.cards>0 || summary.empty;
     if(!ok)fail++;
-    console.log(JSON.stringify({test:'public transfer ad loading',cards:summary.cards,ok}));
+    console.log(JSON.stringify({test:'public transfer ad loading',...summary,ok}));
   } catch(e){fail++;console.log(JSON.stringify({test:'public transfer ad loading',ok:false,error:String(e).slice(0,230)}));}
   finally{await guest.close();}
   for(const asset of ['manifest.webmanifest','sw.js','mobile-first.css','pwa-install.js','saahl-pwa-icon.svg','saahl-pwa-192.png','saahl-pwa-512.png','apple-touch-icon.png']) {

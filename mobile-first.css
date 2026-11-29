@@ -1,4 +1,4 @@
-/* SAAHL-2 mobile enhancement layer, 2026-11-19.
+/* Saahl Plus mobile enhancement layer, 2026-11-19.
    Non-destructive: loaded after each page's existing styles. */
 html{max-width:100%;text-size-adjust:100%;-webkit-text-size-adjust:100%}
 body{max-width:100%;min-width:0}
