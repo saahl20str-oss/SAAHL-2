@@ -407,6 +407,7 @@ body.dark{--admin-gold-ink:#ffe0a0;--admin-gold-wash:#3d2d18;--admin-review:#2d2
           <option value="suspended">موقوف</option><option value="expired">منتهي</option>
         </select>
         <button type="button" class="btn btn-o btn-s" onclick="loadOff();refreshOfficeQueue()">تحديث القائمة</button>
+        <button type="button" class="btn btn-o btn-s" id="office-archive-toggle" aria-pressed="false" onclick="toggleOfficeArchive()">أرشيف المكاتب</button>
       </div>
       <div id="off-wrap" class="office-cards"><div class="ld"><div class="sp"></div>جارٍ التحميل...</div></div>
       <dialog id="office-details-dialog" class="office-details-dialog" aria-labelledby="office-details-title">
@@ -603,7 +604,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 async function loadAll(){await Promise.all([loadStats(),loadOff(),loadSpo(),loadBk(),loadPy(),loadKf(),loadAds()]);buildCharts();}
 async function loadStats(){
-  const {count:oc}=await db.from('offices').select('*',{count:'exact',head:true});
+  const {count:oc}=await db.from('offices').select('*',{count:'exact',head:true}).neq('status','archived');
   document.getElementById('s-off').textContent=oc??0;document.getElementById('ss-off').textContent=oc?oc+' مكتب مسجل':'لا يوجد مكاتب بعد';
   const {count:sc}=await db.from('sponsor_profiles').select('*',{count:'exact',head:true});
   document.getElementById('s-spo').textContent=sc??0;document.getElementById('ss-spo').textContent=sc?sc+' كفيل مسجل':'لا يوجد كفلاء بعد';
@@ -619,7 +620,8 @@ async function loadStats(){
   if(!aBk.length){w.innerHTML=eh('لا توجد حجوزات حتى الآن');return;}
   w.innerHTML=`<div class="tw"><table><thead><tr><th>الكفيل</th><th>العاملة</th><th>المكتب</th><th>التاريخ</th><th>الحالة</th><th>العمولة</th></tr></thead><tbody>${aBk.map(b=>`<tr><td>${b.sponsor_name||'—'}</td><td>${b.maid_name||'—'}</td><td>${b.office_name||'—'}</td><td>${fd(b.created_at)}</td><td><span class="bge ${b.status==='booked'?'booked':b.status==='completed'?'active':'pending'}">${b.status==='booked'?'محجوزة':b.status==='completed'?'مكتملة':'معلقة'}</span></td><td style="font-weight:600;color:var(--teal)">69 AED</td></tr>`).join('')}</tbody></table></div>`;
 }
-const officeStatusLabels={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف',expired:'منتهي'};
+let officeArchiveOpen=false;
+const officeStatusLabels={archived:'مؤرشف',pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف',expired:'منتهي'};
 let officeQueueTimer=null;
 let officeQueueVersion=0;
 let officeQueueCount=0;
@@ -691,7 +693,7 @@ async function loadOff(){
  const wrap=document.getElementById('off-wrap');
  try{
   const {data,error}=await db.from('offices')
-    .select('id,name,license_number,emirate,phone,status,created_at,declared_license_issuer,verified_license_issuer,verified_license_at,verified_license_expires')
+    .select('id,name,license_number,emirate,phone,status,created_at,declared_license_issuer,verified_license_issuer,verified_license_at,verified_license_expires,archived_at,archived_from_status')
     .order('created_at',{ascending:false});
   if(version!==officeListVersion)return;
   if(error)throw error;
@@ -725,7 +727,7 @@ function renderOff(data){
  if(!data.length){
   const message=document.createElement('p');
   message.className='office-list-message';
-  message.textContent=aOff.length?'لا توجد مكاتب تطابق البحث أو الحالة المختارة.':'لا توجد طلبات مكاتب مسجلة.';
+  message.textContent=officeArchiveOpen?'لا توجد مكاتب مؤرشفة تطابق البحث.':aOff.length?'لا توجد مكاتب تطابق البحث أو الحالة المختارة.':'لا توجد طلبات مكاتب مسجلة.';
   wrap.append(message);
   return;
  }
@@ -775,13 +777,18 @@ function renderOfficeDetails(office){
   facts.className='office-card-facts';
   for(const [label,value] of [
    ['الإمارة',office.emirate],['رقم الرخصة',office.license_number],['هاتف المكتب',office.phone],
-   ['تاريخ التسجيل',fd(office.created_at)],['الجهة المصدرة',office.declared_license_issuer]
+   ['تاريخ التسجيل',fd(office.created_at)],['الجهة المصدرة',office.declared_license_issuer],
+   ...(office.status==='archived'?[['تاريخ الأرشفة',fd(office.archived_at)],['الحالة السابقة',officeStatusLabels[office.archived_from_status]]]:[])
   ]){
    const entry=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');
    term.textContent=label;
    detail.textContent=value||'—';
    entry.append(term,detail);
    facts.append(entry);
+  }
+  if(office.status==='archived'){
+    renderArchivedOffice(office,facts);
+    return;
   }
   const license=document.createElement('div');
   license.className='office-card-license';
@@ -815,15 +822,103 @@ function renderOfficeDetails(office){
   for(const [next,label] of [['approved','اعتماد المكتب'],['rejected','رفض الطلب'],['suspended','إيقاف المكتب']]){
    if(office.status!==next)actions.append(officeAction(label,next==='approved'?'btn-p':'btn-d',()=>togOff(office.id,next,office.name)));
   }
+  const archive=officeAction('حذف إلى الأرشيف','btn-d',()=>setOfficeArchived(office,true,archive));
+  actions.append(archive);
   document.getElementById('office-details-body').replaceChildren(officeCardHeading(office),facts,license,contact,actions);
   loadOfficeReviewContact(office,attachmentStatus,attachmentTools,preview,contact);
+}
+
+function toggleOfficeArchive(){
+ officeArchiveOpen=!officeArchiveOpen;
+ const toggle=document.getElementById('office-archive-toggle');
+ toggle.setAttribute('aria-pressed',String(officeArchiveOpen));
+ toggle.textContent=officeArchiveOpen?'العودة إلى المكاتب':'أرشيف المكاتب';
+ document.getElementById('off-st').disabled=officeArchiveOpen;
+ filterOffices();
+}
+
+async function setOfficeArchived(office,archive,button){
+ const prompt=archive
+  ?'نقل «'+office.name+'» إلى الأرشيف؟ سيختفي المكتب وملفات العاملات وإعلاناته من العرض العام.'
+  :'استرجاع «'+office.name+'» للمراجعة؟ يعود المكتب إلى قائمة الاعتماد وتبقى إعلاناته السابقة في الأرشيف.';
+ if(!confirm(prompt))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('saahl2_set_office_archived',{p_office:office.id,p_archive:archive});
+  if(error||data!==(archive?'archived':'pending'))throw error||new Error('Unexpected office state');
+  officeDialog.close();
+  toast(archive?'تم نقل المكتب إلى الأرشيف':'تم استرجاع المكتب للمراجعة');
+  await Promise.all([loadOff(),loadStats(),refreshOfficeQueue()]);
+ }catch{toast('تعذّر حفظ حالة المكتب. حدّث القائمة وحاول مجددًا.');}
+ finally{button.disabled=false;}
+}
+
+async function renderArchivedOffice(office,facts){
+ const list=document.createElement('div');
+ list.className='office-card-license';
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ status.textContent='جارٍ تحميل ملفات الأرشيف…';
+ const preview=document.createElement('div');
+ preview.className='office-license-preview';
+ list.append(status,preview);
+ const restore=officeAction('استرجاع للمراجعة','btn-p',()=>setOfficeArchived(office,false,restore));
+ const actions=document.createElement('div');
+ actions.className='office-card-actions';
+ actions.append(restore);
+ document.getElementById('office-details-body').replaceChildren(officeCardHeading(office),facts,list,actions);
+ try{
+  const {data,error}=await db.rpc('saahl2_archived_office_details',{p_office:office.id});
+  if(!status.isConnected)return;
+  if(error||!data)throw error||new Error('Missing archive data');
+  status.textContent='العاملات: '+data.workers.length+' · الإعلانات: '+data.ads.length+' · مرفقات الرخصة: '+data.licenses.length;
+  const email=document.createElement('p');
+  email.textContent='بريد الحساب: '+(data.contact_email||'—');
+  list.append(email);
+  for(const [heading,records,describe] of [
+    ['العاملات',data.workers,w=>[w.display_name,w.worker_number,w.nationality].filter(Boolean).join(' · ')],
+    ['الإعلانات',data.ads,ad=>[ad.ad_topic,ad.ad_details].filter(Boolean).join(' · ')],
+  ]){
+   if(!records.length)continue;
+   const section=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent=heading+' ('+records.length+')';
+   section.append(summary);
+   for(const row of records){
+    const item=document.createElement('p');
+    item.textContent=describe(row)||'—';
+    section.append(item);
+   }
+   list.append(section);
+  }
+  for(const license of data.licenses){
+   const label='عرض نسخة الرخصة – '+fd(license.created_at);
+   const view=officeAction(label,'btn-o',()=>openOfficeLicense(office.id,license.path,view,preview,status,false));
+   list.append(view);
+  }
+  actions.append(officeAction('تنزيل تفاصيل الأرشيف','btn-o',()=>{
+   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+   const link=document.createElement('a');
+   link.href=url;
+   link.download='office-archive-'+office.id+'.json';
+   document.body.append(link);
+   link.click();
+   link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }));
+ }catch{
+  if(status.isConnected){
+   status.textContent='تعذّر تحميل ملفات الأرشيف. ';
+   status.append(officeAction('إعادة المحاولة','btn-o',()=>renderOfficeDetails(office)));
+  }
+ }
 }
 
 function filterOffices(){
  if(!officeListLoaded)return;
  const q=document.getElementById('off-s').value.trim().toLowerCase();
  const status=document.getElementById('off-st').value;
- renderOff(aOff.filter(office=>(!status||office.status===status)&&
+ renderOff(aOff.filter(office=>(office.status==='archived')===officeArchiveOpen&&
+   (officeArchiveOpen||!status||office.status===status)&&
    (!q||[office.name,office.license_number].some(value=>String(value||'').toLowerCase().includes(q)))));
 }
 function clearOfficeLicensePreview(){
@@ -860,7 +955,13 @@ async function loadOfficeReviewContact(office,status,tools,preview,contact){
    contact.textContent='لا يوجد بريد حساب مؤكّد لهذا المكتب.';
   }
  }catch{
-  if(status.isConnected)status.textContent='تعذّر تحميل حالة الرخصة والبريد. أغلق التفاصيل وافتحها مجددًا.';
+  if(status.isConnected){
+   status.textContent='تعذّر تحميل حالة الرخصة والبريد. ';
+   status.append(officeAction('إعادة المحاولة','btn-o',()=>{
+    status.textContent='جارٍ التحقق من نسخة الرخصة…';
+    loadOfficeReviewContact(office,status,tools,preview,contact);
+   }));
+  }
  }
 }
 
@@ -1097,7 +1198,7 @@ async function loadAds(){
   queue.textContent='تعذر تحميل طلبات الإعلانات. اضغط تحديث القائمة للمحاولة مرة أخرى.';
   return;
  }
- aAds=data||[];
+ aAds=(data||[]).filter(ad=>!ad.archived_with_office);
  const pending=aAds.filter(a=>a.status==='pending');
  const active=aAds.filter(a=>['active','approved'].includes(a.status)&&Date.parse(a.expires_at||0)>Date.now());
  document.getElementById('ads-cnt').textContent=active.length+' إعلان نشط';

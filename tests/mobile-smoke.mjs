@@ -148,6 +148,27 @@ try {
      }
    }finally{await ctx.close();}
  }
+ const directory=await browser.newContext({viewport:{width:390,height:844}});
+ try{
+   const officeId='12345678-4321-4321-4321-123456789abc';
+   await directory.route('**/*supabase-js@2*',route=>route.fulfill({
+     contentType:'application/javascript',
+     body:`window.supabase={createClient:()=>({from(table){
+       const office={id:'${officeId}',name:'مكتب تجربة البحث',emirate:'دبي',status:'approved'};
+       const chain={select:()=>chain,eq:()=>chain,not:()=>chain,order:()=>chain,
+         limit:async()=>({data:table==='offices'?[office]:[{id:'worker-1',office_id:office.id,offices:office,display_name:'ملف تجريبي'}]})};
+       return chain;
+     }})};`
+   }));
+   const page=await directory.newPage();
+   await page.goto(origin+'/marketplace.html#office='+officeId);
+   await page.getByRole('heading',{name:'العاملات في مكتب تجربة البحث'}).waitFor();
+   await page.getByRole('link',{name:/استعرض المكاتب/}).click();
+   await page.getByRole('heading',{name:'مكاتب الاستقدام',exact:true}).waitFor();
+   const pass=new URL(page.url()).hash==='#workers'&&await page.locator('.office-result').count()===1;
+   checks++;if(!pass)fails++;
+   console.log(JSON.stringify({test:'Browse offices exits the selected office',pass}));
+ }finally{await directory.close();}
  const context=await browser.newContext({viewport:{width:390,height:844}});
  const tab=await context.newPage();
  await tab.goto('http://127.0.0.1:8765/index.html');
@@ -190,17 +211,28 @@ try {
      ];
      window.supabase={createClient:()=>({
        auth:{getSession:async()=>({data:{session:null}})},
-       rpc:async name=>({data:name==='saahl2_office_license_review'
-         ? {has_attachment:true,contact_email:'office@example.com',attachment_path:'office-2/revision-qa',submitted_at:'2026-11-22'}:[],error:null}),
+       rpc:async (name,args)=>{
+         if(name==='saahl2_set_office_archived'){
+           const office=window.adminOfficeRows.find(row=>row.id===args.p_office);
+           office.status=args.p_archive?'archived':'pending';
+           return {data:office.status,error:null};
+         }
+         if(name==='saahl2_archived_office_details')return {data:{
+           workers:[{display_name:'عاملة محفوظة'}],ads:[{ad_topic:'إعلان محفوظ'}],licenses:[],contact_email:'office@example.com'
+         },error:null};
+         return {data:name==='saahl2_office_license_review'
+           ?{has_attachment:true,contact_email:'office@example.com',attachment_path:'office-2/revision-qa',submitted_at:'2026-11-22'}:[],error:null};
+       },
        storage:{from:()=>({download:async path=>({data:path==='office-2/revision-qa'?new Blob(['%PDF-1.4'],{type:'application/pdf'}):null,error:null})})},
        from(table){
-         let head=false, status;
+         let head=false, status, excludedStatus;
          const query={
            select(_fields,options){head=options?.head;return query;},
            eq(key,value){if(key==='status')status=value;return query;},
+           neq(key,value){if(key==='status')excludedStatus=value;return query;},
            gte(){return query;}, order(){return query;}, limit(){return query;},
            then(resolve,reject){
-             const rows=table==='offices'?window.adminOfficeRows.filter(o=>!status||o.status===status):
+             const rows=table==='offices'?window.adminOfficeRows.filter(o=>(!status||o.status===status)&&o.status!==excludedStatus):
                table==='strip_ads'?window.adminAdRows:[];
              return Promise.resolve({data:head?null:rows,count:rows.length,error:null}).then(resolve,reject);
            }
@@ -254,6 +286,22 @@ try {
    checks++;
    if(!officePass)fails++;
    console.log(JSON.stringify({width,officeApprovalCards:officePass}));
+   await newOffice.getByRole('button',{name:'التفاصيل'}).click();
+   page.once('dialog',dialog=>dialog.accept());
+   await officeDialog.getByRole('button',{name:'حذف إلى الأرشيف'}).click();
+   await newOffice.waitFor({state:'hidden'});
+   await page.getByRole('button',{name:'أرشيف المكاتب'}).click();
+   await newOffice.getByText('مؤرشف',{exact:true}).waitFor();
+   await newOffice.getByRole('button',{name:'التفاصيل'}).click();
+   await officeDialog.getByRole('button',{name:'تنزيل تفاصيل الأرشيف'}).waitFor();
+   const archiveDetails=await officeDialog.getByText('العاملات (1)',{exact:true}).isVisible();
+   page.once('dialog',dialog=>dialog.accept());
+   await officeDialog.getByRole('button',{name:'استرجاع للمراجعة'}).click();
+   await newOffice.waitFor({state:'hidden'});
+   await page.getByRole('button',{name:'العودة إلى المكاتب'}).click();
+   await newOffice.getByText('بانتظار الاعتماد',{exact:true}).waitFor();
+   checks++;if(!archiveDetails)fails++;
+   console.log(JSON.stringify({width,officeArchiveRoundTrip:archiveDetails}));
    await page.evaluate(async()=>{
       const result={office_id:'12345678-4321-4321-4321-123456789abc',name:'مكتب نموذجي',emirate:'دبي',display_name:'عاملة تجريبية',nationality:'كينيا',worker_number:'W-77',age:29,experience_years:3};
       const chain={select:()=>chain,eq:()=>chain,maybeSingle:async()=>({data:result})};
