@@ -212,6 +212,15 @@ try {
      window.supabase={createClient:()=>({
        auth:{getSession:async()=>({data:{session:null}})},
        rpc:async (name,args)=>{
+         if(name==='saahl2_admin_transfers')return {data:[
+           {id:'closed-kf',worker_name:'طلب سابق',review_status:'approved',ends_at:'2026-01-01',created_at:'2025-12-31'},
+           {id:'pending-kf',worker_name:'عامل تجريبي',profession:'ميكانيكي سيارات',emirate:'أبوظبي',nationality:'تجريبية',
+            review_status:'pending_review',launch_declarations_at:'2026-11-22',created_at:'2026-11-22',
+            monthly_salary:1800,publish_worker_photo:false,publish_worker_details:false,whatsapp_contact_allowed:true,
+            worker_photo_url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR5sAAAAASUVORK5CYII='},
+           {id:'edit-kf',worker_name:'طلب معدل',review_status:'approved',created_at:'2026-11-20',ends_at:'2099-01-01'}
+         ],error:null};
+         if(name==='kafala_pending_edits')return {data:[{ad_id:'edit-kf',revision:'r1',draft:{worker_name:'تعديل'}}],error:null};
          if(name==='saahl2_set_office_archived'){
            const office=window.adminOfficeRows.find(row=>row.id===args.p_office);
            office.status=args.p_archive?'archived':'pending';
@@ -302,6 +311,25 @@ try {
    await newOffice.getByText('بانتظار الاعتماد',{exact:true}).waitFor();
    checks++;if(!archiveDetails)fails++;
    console.log(JSON.stringify({width,officeArchiveRoundTrip:archiveDetails}));
+   await page.evaluate(()=>navTo('kafala'));
+   const transfer=page.locator('.kf-card').first();
+   await transfer.getByText('عامل تجريبي',{exact:true}).waitFor();
+   const startsClosed=!await transfer.locator('.kf-body').isVisible();
+   await transfer.locator('summary').focus();
+   await page.keyboard.press('Enter');
+   const details=await transfer.getByRole('heading',{name:'موافقة النشر والتواصل'}).isVisible();
+   const approval=await transfer.getByRole('button',{name:'اعتماد ونشر'}).isVisible();
+   const fits=await transfer.evaluate(el=>el.scrollWidth<=el.clientWidth+2);
+   const closedCard=page.locator('.kf-card').filter({hasText:'طلب سابق'});
+   await closedCard.locator('summary').click();
+   const expiry=await closedCard.getByRole('button',{name:'حذف الإعلان'}).isVisible();
+   const photo=await transfer.getByRole('img',{name:'صورة العامل'}).isVisible();
+   const changed=page.locator('.kf-card').filter({hasText:'طلب معدل'});
+   await changed.locator('summary').click();
+   const revision=await changed.getByRole('button',{name:'اعتماد التعديل'}).isVisible();
+   const transferPass=startsClosed&&details&&approval&&fits&&expiry&&photo&&revision;
+   checks++; if(!transferPass)fails++;
+   console.log(JSON.stringify({width,transferReviewCards:transferPass}));
    await page.evaluate(async()=>{
       const result={office_id:'12345678-4321-4321-4321-123456789abc',name:'مكتب نموذجي',emirate:'دبي',display_name:'عاملة تجريبية',nationality:'كينيا',worker_number:'W-77',age:29,experience_years:3};
       const chain={select:()=>chain,eq:()=>chain,maybeSingle:async()=>({data:result})};
