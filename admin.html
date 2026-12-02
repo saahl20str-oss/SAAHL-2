@@ -299,6 +299,8 @@ body.dark .office-card{background:color-mix(in srgb,var(--office-accent) 16%,var
 #kfOfferForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-items:end;margin:12px 0}
 #kfOfferForm label{display:grid;gap:4px;font-size:13px}
 #kfOfferForm input{min-width:0;width:100%;padding:8px;border:1px solid var(--border,#e5d9c3);border-radius:8px;background:transparent;color:inherit;font:inherit}
+#kfOfferCancelEdit[hidden]{display:none}
+#kfOfferForm[data-editing]{padding:12px;border:1px solid #c49840;border-radius:10px}
 #kfOfferList{display:grid;gap:8px;margin-top:12px}
 .kf-offer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;border:1px solid var(--border,#e5d9c3);border-radius:8px}
 .kf-offer-row span{flex:1 1 230px;overflow-wrap:anywhere}
@@ -507,7 +509,7 @@ body.dark{--admin-gold-ink:#ffe0a0;--admin-gold-wash:#3d2d18;--admin-review:#2d2
           <label>السعر اليومي بالدرهم<input name="daily_rate" type="number" min="1" max="29" value="19" required></label>
           <label>بداية العرض<input name="starts_at" type="datetime-local" required></label>
           <label>نهاية العرض<input name="ends_at" type="datetime-local" required></label>
-          <div><button class="btn btn-p btn-s" type="submit">حفظ العرض</button> <button type="button" class="btn btn-o btn-s" id="kfOfferCancelEdit" hidden>إلغاء التعديل</button></div>
+          <div><button class="btn btn-p btn-s" id="kfOfferSave" type="submit">حفظ العرض</button> <button type="button" class="btn btn-o btn-s" id="kfOfferCancelEdit" hidden>إلغاء التعديل</button></div>
         </form>
         <p id="kfOfferMessage" role="status"></p>
         <div id="kfOfferList"></div>
@@ -1133,6 +1135,7 @@ const kafalaOfferForm=document.getElementById('kfOfferForm');
 const kafalaOfferMessage=document.getElementById('kfOfferMessage');
 const kafalaOfferList=document.getElementById('kfOfferList');
 const kafalaOfferCancelEdit=document.getElementById('kfOfferCancelEdit');
+const kafalaOfferSave=document.getElementById('kfOfferSave');
 const dubaiDateTime=new Intl.DateTimeFormat('en-CA',{
  timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
 });
@@ -1147,6 +1150,8 @@ function resetKafalaOfferForm(){
  editedKafalaOffer=null;
  kafalaOfferForm.reset();
  kafalaOfferCancelEdit.hidden=true;
+ kafalaOfferSave.textContent='حفظ العرض';
+ kafalaOfferForm.removeAttribute('data-editing');
 }
 
 async function loadKafalaOffers(){
@@ -1166,26 +1171,26 @@ async function loadKafalaOffers(){
   const detail=document.createElement('span');
   detail.textContent=offer.title+' · '+offer.daily_rate+' درهمًا لليوم · '+dubaiDateTime.format(new Date(offer.starts_at))+' إلى '+dubaiDateTime.format(new Date(offer.ends_at));
   row.append(label,detail);
-  function action(title,handler){
+  function action(title,handler,primary=false){
    const button=document.createElement('button');
    button.type='button';
-   button.className='btn btn-o btn-s';
+   button.className='btn btn-s '+(primary?'btn-p':'btn-o');
    button.textContent=title;
    button.onclick=handler;
    row.append(button);
   }
-  if(offer.enabled&&upcoming){
-   action('تعديل',()=>{
+  if(offer.enabled&&!ended){
+   action('تعديل العرض',()=>{
     editedKafalaOffer=offer.id;
     for(const name of ['title','daily_rate','starts_at','ends_at']){
      kafalaOfferForm.elements.namedItem(name).value=name.endsWith('_at')?kafalaOfferInputDate(offer[name]):offer[name];
     }
-    kafalaOfferMessage.textContent='';
+    kafalaOfferMessage.textContent='تعديل عرض «'+offer.title+'»';
+    kafalaOfferForm.setAttribute('data-editing','');
+    kafalaOfferSave.textContent='حفظ التعديلات';
     kafalaOfferCancelEdit.hidden=false;
-    kafalaOfferForm.elements.namedItem('title').focus();
-   });
-  }
-  if(offer.enabled&&!ended){
+    kafalaOfferForm.elements.namedItem('daily_rate').focus();
+   },true);
    action('إيقاف العرض',async()=>{
     if(!window.confirm('هل تريد إيقاف هذا العرض؟ الأسعار المثبتة للطلبات السابقة تبقى كما هي.'))return;
     const {data,error}=await db.from('saahl2_kafala_offers').update({enabled:false}).eq('id',offer.id).select('id');
@@ -1200,25 +1205,29 @@ async function loadKafalaOffers(){
 }
 
 document.getElementById('kfOfferRefresh').addEventListener('click',loadKafalaOffers);
-kafalaOfferCancelEdit.addEventListener('click',resetKafalaOfferForm);
+kafalaOfferCancelEdit.addEventListener('click',()=>{
+ resetKafalaOfferForm();
+ kafalaOfferMessage.textContent='';
+});
 kafalaOfferForm.addEventListener('submit',async event=>{
  event.preventDefault();
  const values=new FormData(kafalaOfferForm);
- const offer={
-  title:values.get('title').trim(),
-  daily_rate:Number(values.get('daily_rate')),
-  starts_at:new Date(values.get('starts_at')+'+04:00').toISOString(),
-  ends_at:new Date(values.get('ends_at')+'+04:00').toISOString()
- };
- if(!offer.title||offer.starts_at>=offer.ends_at||Date.parse(offer.ends_at)<=Date.now()){
+ const title=values.get('title').trim();
+ const startsAt=new Date(values.get('starts_at')+'+04:00');
+ const endsAt=new Date(values.get('ends_at')+'+04:00');
+ if(!title||!Number.isFinite(+startsAt)||!Number.isFinite(+endsAt)||startsAt>=endsAt||+endsAt<=Date.now()){
   kafalaOfferMessage.textContent='أدخل اسم العرض واختر فترة تنتهي مستقبلًا بعد وقت البداية.';
   return;
  }
+ const offer={
+  title,daily_rate:Number(values.get('daily_rate')),
+  starts_at:startsAt.toISOString(),ends_at:endsAt.toISOString()
+ };
  const table=db.from('saahl2_kafala_offers');
- const submit=event.submitter||kafalaOfferForm.querySelector('[type="submit"]');
- submit.disabled=true;
+ const offerId=editedKafalaOffer;
+ kafalaOfferSave.disabled=true;
  try{
-  const write=editedKafalaOffer?table.update(offer).eq('id',editedKafalaOffer):table.insert(offer);
+  const write=offerId?table.update(offer).eq('id',offerId):table.insert(offer);
   const {data,error}=await write.select('id');
   if(error||!data?.length){
    kafalaOfferMessage.textContent=error?.code==='23P01'
@@ -1227,9 +1236,9 @@ kafalaOfferForm.addEventListener('submit',async event=>{
    return;
   }
   resetKafalaOfferForm();
-  kafalaOfferMessage.textContent='تم حفظ العرض.';
+  kafalaOfferMessage.textContent=offerId?'تم حفظ تعديلات العرض.':'تم حفظ العرض.';
   await loadKafalaOffers();
- }finally{submit.disabled=false;}
+ }finally{kafalaOfferSave.disabled=false;}
 });
 async function loadKf(){
  const w=document.getElementById('kf-wrap');
