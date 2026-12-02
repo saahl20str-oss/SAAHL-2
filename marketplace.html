@@ -326,7 +326,7 @@ function compactOfficeCard(group,index){
  card.innerHTML='<div class="office-card-head"><div class="office-cover"><span class="office-placeholder" aria-hidden="true">⌂</span>'
    +(/^https:\/\//i.test(office.logo_url||'')?officeLogo(office):'')+'</div><div class="office-info"><h3>'+safe(office.name)
    +'</h3><div class="office-location">'+safe(office.emirate||'الإمارات')+'</div></div></div>'
-   +'<div class="office-card-meta"><span class="office-count">'+(count?'<strong>'+countLabel(count,'عاملة مطابقة','عاملتان مطابقتان','عاملات مطابقات')+'</strong>':'لا توجد عاملات مطابقات')
+   +'<div class="office-card-meta"><span class="office-count">عاملات مطابقات: <strong>'+count+'</strong>'
    +'</span>'+(hasCurrentLicense(office)?'<span class="office-verification">✓ رخصة موثّقة</span>':'')+'</div>'
    +'<button type="button" class="btn open-office">عرض العاملات</button>';
  const open=card.querySelector('button');
