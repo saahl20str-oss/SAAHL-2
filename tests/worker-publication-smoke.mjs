@@ -159,7 +159,7 @@ try{
   await market.getByText('مكتب تجربة',{exact:true}).waitFor();
   assert.equal(await market.locator('.office-count strong').textContent(),'2');
   assert.equal(await office.evaluate(()=>JSON.parse(localStorage.workerFixture).find(w=>w.display_name==='ملف محفوظ').photo_url),'https://example.com/approved.png');
-  await market.getByRole('button',{name:'عرض عاملات المكتب'}).click();
+  await market.getByRole('button',{name:'عرض العاملات لدى مكتب تجربة'}).click();
   const checkboxes=market.getByRole('checkbox',{name:'مقارنة',exact:true});
   await checkboxes.first().waitFor();
   assert.equal(await checkboxes.count(),2);
