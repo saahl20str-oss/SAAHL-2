@@ -798,8 +798,24 @@ body{padding-top:calc(var(--nav-height) + var(--strip-height))}
 .saahl-ad-meta{color:#e0d9cb;font-size:12px}
 .saahl-ad-divider{flex:none;width:23px;height:29px;margin-inline:8px;border-radius:5px;background:#fefefe url("./saahl-logo.png") center/16px auto no-repeat}
 #kafalaStripOffer[hidden]{display:none}
-#kafalaStripOffer{display:flex;align-items:center;justify-content:center;gap:.55em;min-height:36px;padding:6px 12px;background:#f7e7b8;color:#302001;font-size:clamp(11px,2.9vw,14px);font-weight:800;text-align:center;text-decoration:none;line-height:1.4}
-#kafalaStripOffer:hover,#kafalaStripOffer:focus-visible{text-decoration:underline}
+#kafalaStripOffer{display:block;background:linear-gradient(110deg,#063f3d,#08625a 56%,#064441);color:#fff;text-decoration:none;border-bottom:1px solid #bfa15e}
+#kafalaStripOffer:focus-visible{outline:2px solid #ffdf87;outline-offset:-3px}
+.kafala-promo-inner{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px clamp(12px,3vw,35px);align-items:center;max-width:1100px;margin:auto;padding:8px clamp(10px,3vw,26px);line-height:1.4}
+.kafala-promo-copy{min-width:0;display:grid;gap:1px}
+.kafala-promo-type{color:#d7f0e9;font-size:11px;font-weight:650}
+.kafala-promo-title{font-size:clamp(13px,2.8vw,17px);font-weight:900;overflow-wrap:anywhere}
+.kafala-promo-prices{display:flex;align-items:baseline;justify-content:center;gap:7px;white-space:nowrap}
+.kafala-promo-rate{font-size:clamp(17px,4vw,25px);font-weight:900;color:#ffe29b;font-variant-numeric:tabular-nums}
+.kafala-promo-unit,.kafala-promo-old{font-size:clamp(10px,2.6vw,13px)}
+.kafala-promo-old{color:#dbefe9;margin-inline-start:2px}
+.kafala-promo-action{padding:7px 12px;border-radius:8px;background:#ffe29b;color:#182d26;font-size:12px;font-weight:900;text-align:center;white-space:nowrap;transition:background .15s}
+#kafalaStripOffer:hover .kafala-promo-action,#kafalaStripOffer:focus-visible .kafala-promo-action{background:#fff0c9}
+@media(max-width:430px){
+ .kafala-promo-inner{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ .kafala-promo-copy{grid-row:span 2}
+ .kafala-promo-prices{justify-content:flex-end;gap:4px}
+ .kafala-promo-action{justify-self:end;padding:3px 8px;font-size:11px}
+}
 #ad-strip[data-active] .saahl-ad-rail{animation:saahl-ad-marquee var(--ad-duration,20s) linear infinite}
 #ad-strip[data-active] .saahl-ad-rail:has(button:hover,button:focus){animation-play-state:paused}
 @keyframes saahl-ad-marquee{from{transform:translateX(-50%)}to{transform:translateX(0)}}
@@ -827,7 +843,13 @@ body{padding-top:calc(var(--nav-height) + var(--strip-height))}
 }
 </style>
 <section id="ad-strip" aria-label="إعلانات ساهل+">
- <a id="kafalaStripOffer" href="kafala.html#new" hidden></a>
+ <a id="kafalaStripOffer" href="kafala.html#new" hidden>
+  <span class="kafala-promo-inner">
+   <span class="kafala-promo-copy"><span class="kafala-promo-type">عرض نقل الكفالة</span><strong class="kafala-promo-title"></strong></span>
+   <span class="kafala-promo-prices"><strong class="kafala-promo-rate"></strong><span class="kafala-promo-unit">درهم / يوم</span><span class="kafala-promo-old">بدل <del></del></span></span>
+   <span class="kafala-promo-action">استفد من العرض <span aria-hidden="true">←</span></span>
+  </span>
+ </a>
  <div class="saahl-ad-inner">
   <div class="saahl-ad-viewport">
    <div class="saahl-ad-rail">
@@ -1029,10 +1051,11 @@ async function refreshKafalaStripOffer(){
  const quote=result.data;
  const link=document.getElementById('kafalaStripOffer');
  clearTimeout(offerExpiryTimer);
- link.hidden=true;
  const remaining=Date.parse(quote?.ends_at)-Date.parse(quote?.quoted_at)-(performance.now()-requestedAt);
- if(!quote?.offer_id||!(remaining>0))return;
- link.textContent=quote.offer_title+' · إعلان نقل الكفالة بـ '+quote.daily_rate+' درهمًا لليوم بدل '+quote.base_daily_rate+' ←';
+ if(!quote?.offer_id||!(remaining>0)){link.hidden=true;return;}
+ link.querySelector('.kafala-promo-title').textContent=quote.offer_title;
+ link.querySelector('.kafala-promo-rate').textContent=quote.daily_rate;
+ link.querySelector('.kafala-promo-old del').textContent=quote.base_daily_rate;
  link.hidden=false;
  offerExpiryTimer=setTimeout(()=>{link.hidden=true;refreshKafalaStripOffer();},Math.min(remaining,2147483647));
 }
