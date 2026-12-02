@@ -686,7 +686,9 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
           <div id="kafalaPricing">
             <label for="adDays">مدة العرض بالأيام</label>
             <input class="inp" type="number" id="adDays" value="7" min="1" max="90">
-            <p>تبدأ المدة بعد اعتماد الإعلان. لا توجد رسوم في التجربة الحالية.</p>
+            <p id="kafalaQuoteStatus" class="pay-total" role="status">جارٍ تحميل السعر…</p>
+            <button class="nav-link" id="kafalaReloadPrice" type="button" hidden>إعادة تحميل السعر</button>
+            <p>يُثبّت السعر عند الإرسال وتبدأ المدة عند النشر. التحصيل الإلكتروني غير مفعّل حاليًا.</p>
           </div>
           <div class="terms-card" id="kafalaTerms">
             <h4>إقرارات الإعلان</h4>
@@ -754,6 +756,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
         <button type="button" class="btn-gold" onclick="copyKafalaTracking(true)">نسخ رقم الطلب</button>
         <p id="copySuccessNumber" role="status" aria-live="polite"></p>
       </div>
+      <p id="kafalaSavedPrice" class="pay-total"></p>
       <div class="success-sub">
         تم حفظ طلبك وهو بانتظار مراجعة الإدارة. بعد الموافقة، يظهر الإعلان في قائمة نقل الكفالة والشريط العلوي في الرئيسية طوال مدة العرض.<br>احتفظ برقم الطلب والرمز السري للدخول إلى «إدارة إعلاني».
       </div>
@@ -1094,6 +1097,6 @@ loadListings();
 function toEnglishDigits(v){return String(v).replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)>=0?'٠١٢٣٤٥٦٧٨٩'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
 document.querySelectorAll('input,textarea').forEach(el=>{el.addEventListener('input',()=>{if(el.type!=='file'&&el.type!=='checkbox'){const next=toEnglishDigits(el.value);if(next!==el.value)el.value=next;}})});
 </script>
-<script src="kafala-owner.js?v=7"></script>
+<script src="kafala-owner.js?v=8"></script>
 </body>
 </html>

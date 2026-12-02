@@ -797,6 +797,9 @@ body{padding-top:calc(var(--nav-height) + var(--strip-height))}
 .saahl-ad-title{font-size:14px;line-height:1.45;color:#fff6e5}
 .saahl-ad-meta{color:#e0d9cb;font-size:12px}
 .saahl-ad-divider{flex:none;width:23px;height:29px;margin-inline:8px;border-radius:5px;background:#fefefe url("./saahl-logo.png") center/16px auto no-repeat}
+#kafalaStripOffer[hidden]{display:none}
+#kafalaStripOffer{display:flex;align-items:center;justify-content:center;gap:.55em;min-height:36px;padding:6px 12px;background:#f7e7b8;color:#302001;font-size:clamp(11px,2.9vw,14px);font-weight:800;text-align:center;text-decoration:none;line-height:1.4}
+#kafalaStripOffer:hover,#kafalaStripOffer:focus-visible{text-decoration:underline}
 #ad-strip[data-active] .saahl-ad-rail{animation:saahl-ad-marquee var(--ad-duration,20s) linear infinite}
 #ad-strip[data-active] .saahl-ad-rail:has(button:hover,button:focus){animation-play-state:paused}
 @keyframes saahl-ad-marquee{from{transform:translateX(-50%)}to{transform:translateX(0)}}
@@ -824,6 +827,7 @@ body{padding-top:calc(var(--nav-height) + var(--strip-height))}
 }
 </style>
 <section id="ad-strip" aria-label="إعلانات ساهل+">
+ <a id="kafalaStripOffer" href="kafala.html#new" hidden></a>
  <div class="saahl-ad-inner">
   <div class="saahl-ad-viewport">
    <div class="saahl-ad-rail">
@@ -1003,13 +1007,34 @@ function initSaahlStrip(){
   if(event.target===dialog&&(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom))dialog.close();
  });
  loadAdStrip();
+ refreshKafalaStripOffer();
+ setInterval(()=>{if(!document.hidden)refreshKafalaStripOffer();},15000);
  setInterval(()=>{if(!document.hidden && !dialog.open && !strip.contains(document.activeElement))loadAdStrip();},30000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dialog.open)loadAdStrip();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshKafalaStripOffer();if(!dialog.open)loadAdStrip();}});
  if('ResizeObserver' in window){
   const observer=new ResizeObserver(adjustLayoutForStrip);
   observer.observe(strip);
   observer.observe(strip.querySelector('.saahl-ad-rail'));
  }
+}
+let offerExpiryTimer;
+let offerReadVersion=0;
+async function refreshKafalaStripOffer(){
+ if(!publicStripClient)return;
+ const version=++offerReadVersion;
+ const requestedAt=performance.now();
+ let result;
+ try{result=await publicStripClient.rpc('saahl2_kafala_quote');}catch{return;}
+ if(version!==offerReadVersion||result.error)return;
+ const quote=result.data;
+ const link=document.getElementById('kafalaStripOffer');
+ clearTimeout(offerExpiryTimer);
+ link.hidden=true;
+ const remaining=Date.parse(quote?.ends_at)-Date.parse(quote?.quoted_at)-(performance.now()-requestedAt);
+ if(!quote?.offer_id||!(remaining>0))return;
+ link.textContent=quote.offer_title+' · إعلان نقل الكفالة بـ '+quote.daily_rate+' درهمًا لليوم بدل '+quote.base_daily_rate+' ←';
+ link.hidden=false;
+ offerExpiryTimer=setTimeout(()=>{link.hidden=true;refreshKafalaStripOffer();},Math.min(remaining,2147483647));
 }
 async function loadOfficeStripAds(client){
  const {data,error}=await client.from('strip_ads').select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,placement,status,starts_at,expires_at,created_at').in('status',['approved','active']).order('created_at',{ascending:false}).limit(50);

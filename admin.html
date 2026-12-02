@@ -296,6 +296,12 @@ body.dark .office-card{background:color-mix(in srgb,var(--office-accent) 16%,var
 .office-card-actions :is(button,a),.office-queue button{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
 .office-card-actions a{text-decoration:none}
 .office-list-message{padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--white);font-size:14px}
+#kfOfferForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-items:end;margin:12px 0}
+#kfOfferForm label{display:grid;gap:4px;font-size:13px}
+#kfOfferForm input{min-width:0;width:100%;padding:8px;border:1px solid var(--border,#e5d9c3);border-radius:8px;background:transparent;color:inherit;font:inherit}
+#kfOfferList{display:grid;gap:8px;margin-top:12px}
+.kf-offer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;border:1px solid var(--border,#e5d9c3);border-radius:8px}
+.kf-offer-row span{flex:1 1 230px;overflow-wrap:anywhere}
 </style>
 
 <!-- Mobile-first enhancement; isolated from existing application logic -->
@@ -486,13 +492,26 @@ body.dark{--admin-gold-ink:#ffe0a0;--admin-gold-wash:#3d2d18;--admin-review:#2d2
       <div class="ps">
         <div class="sc"><div class="sl">اشتراكات المكاتب</div><div class="sv" style="font-size:22px" id="py-off">0 AED</div><div class="ss">70 AED × المكاتب</div></div>
         <div class="sc"><div class="sl">عمولات الحجز</div><div class="sv" style="font-size:22px" id="py-bk">0 AED</div><div class="ss">69 AED × الحجوزات</div></div>
-        <div class="sc"><div class="sl">إعلانات الكفالة</div><div class="sv" style="font-size:22px" id="py-kf">0 AED</div><div class="ss">30 AED × الأيام</div></div>
+        <div class="sc"><div class="sl">إعلانات الكفالة</div><div class="sv" style="font-size:22px" id="py-kf">0 AED</div><div class="ss">بحسب السعر المثبّت لكل إعلان</div></div>
       </div>
       <div class="cd" style="padding:0;overflow:hidden"><div id="py-wrap"><div class="ld"><div class="sp"></div>جارٍ التحميل...</div></div></div>
     </div>
 
     <div id="pg-kafala" class="pg">
       <div class="pt">إعلانات نقل الكفالة</div>
+      <section class="cd" aria-labelledby="kfOfferTitle">
+        <div class="ch"><h2 class="ct2" id="kfOfferTitle">عروض نقل الكفالة</h2><button type="button" class="btn btn-o btn-s" id="kfOfferRefresh">تحديث</button></div>
+        <p>السعر الأساسي 30 درهمًا لليوم. تظهر العروض تلقائيًا في الشريط العلوي وفق توقيت الإمارات.</p>
+        <form id="kfOfferForm">
+          <label>اسم العرض<input name="title" maxlength="80" required placeholder="عرض الافتتاح"></label>
+          <label>السعر اليومي بالدرهم<input name="daily_rate" type="number" min="1" max="29" value="19" required></label>
+          <label>بداية العرض<input name="starts_at" type="datetime-local" required></label>
+          <label>نهاية العرض<input name="ends_at" type="datetime-local" required></label>
+          <div><button class="btn btn-p btn-s" type="submit">حفظ العرض</button> <button type="button" class="btn btn-o btn-s" id="kfOfferCancelEdit" hidden>إلغاء التعديل</button></div>
+        </form>
+        <p id="kfOfferMessage" role="status"></p>
+        <div id="kfOfferList"></div>
+      </section>
       <div class="cd"><div class="ch"><span class="ct2">طلبات التواصل والخصوصية والبلاغات</span><button class="btn btn-o btn-s" id="refreshLegalRequests" type="button">عرض أحدث الطلبات</button></div><div id="legalRequests"></div></div>
       <div class="cd" style="padding:0;overflow:hidden"><div id="kf-wrap"><div class="ld"><div class="sp"></div>جارٍ التحميل...</div></div></div>
     </div>
@@ -582,7 +601,7 @@ const fd=d=>{if(!d)return'—';return new Date(d).toLocaleDateString('ar-AE',{ye
 const eh=m=>`<div class="es"><div class="ei">📭</div><p>${m}<br><small>ستظهر هنا عند أول تسجيل</small></p></div>`;
 function toast(m,d=2500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),d);}
 function toggleAdminMenu(force){const open=typeof force==='boolean'?force:!document.body.classList.contains('admin-menu-open');document.body.classList.toggle('admin-menu-open',open);const btn=document.querySelector('.mobile-admin-menu');if(btn)btn.setAttribute('aria-expanded',String(open));}
-function navTo(id){toggleAdminMenu(false);document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));document.getElementById('pg-'+id).classList.add('active');document.querySelector('[data-p='+id+']')?.classList.add('active');if(id==='notifications')loadNotif();if(id==='ads')loadAds();if(id==='offices'){loadOff();refreshOfficeQueue();}}
+function navTo(id){toggleAdminMenu(false);document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));document.getElementById('pg-'+id).classList.add('active');document.querySelector('[data-p='+id+']')?.classList.add('active');if(id==='notifications')loadNotif();if(id==='ads')loadAds();if(id==='kafala')loadKafalaOffers();if(id==='offices'){loadOff();refreshOfficeQueue();}}
 function toggleDark(){isDark=!isDark;document.body.classList.toggle('dark',isDark);localStorage.setItem('saahl_dark',isDark?'1':'0');const cb=document.getElementById('dk-cb');if(cb)cb.checked=isDark;document.getElementById('dkb').textContent=isDark?'☀️':'🌙';}
 function toggleAdminPassword(){const el=document.getElementById('le-pass'),eye=document.getElementById('le-eye');const visible=el.type==='password';el.type=visible?'text':'password';eye.setAttribute('aria-label',visible?'إخفاء كلمة المرور':'إظهار كلمة المرور');eye.title=eye.getAttribute('aria-label');eye.style.color=visible?'var(--teal)':'var(--muted)';}
 let adminAuthBusy=false;
@@ -653,7 +672,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  // Keep login interactive; avoid an automatic getSession call racing with signIn.
  adminShowLogin();
 });
-async function loadAll(){await Promise.all([loadStats(),loadOff(),loadSpo(),loadBk(),loadPy(),loadKf(),loadAds()]);buildCharts();}
+async function loadAll(){await Promise.all([loadStats(),loadOff(),loadSpo(),loadBk(),loadPy(),loadKf(),loadAds(),loadKafalaOffers()]);buildCharts();}
 async function loadStats(){
   const {count:oc}=await db.from('offices').select('*',{count:'exact',head:true}).neq('status','archived');
   document.getElementById('s-off').textContent=oc??0;document.getElementById('ss-off').textContent=oc?oc+' مكتب مسجل':'لا يوجد مكاتب بعد';
@@ -1110,6 +1129,108 @@ async function loadLegalRequests(){
  }
 }
 document.getElementById('refreshLegalRequests').addEventListener('click',loadLegalRequests);
+const kafalaOfferForm=document.getElementById('kfOfferForm');
+const kafalaOfferMessage=document.getElementById('kfOfferMessage');
+const kafalaOfferList=document.getElementById('kfOfferList');
+const kafalaOfferCancelEdit=document.getElementById('kfOfferCancelEdit');
+const dubaiDateTime=new Intl.DateTimeFormat('en-CA',{
+ timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+let editedKafalaOffer=null;
+
+function kafalaOfferInputDate(value){
+ const parts=Object.fromEntries(dubaiDateTime.formatToParts(new Date(value)).map(({type,value})=>[type,value]));
+ return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute;
+}
+
+function resetKafalaOfferForm(){
+ editedKafalaOffer=null;
+ kafalaOfferForm.reset();
+ kafalaOfferCancelEdit.hidden=true;
+}
+
+async function loadKafalaOffers(){
+ const {data,error}=await db.from('saahl2_kafala_offers').select('*').order('starts_at',{ascending:false});
+ kafalaOfferList.replaceChildren();
+ if(error){kafalaOfferList.textContent='تعذّر تحميل العروض.';return;}
+ if(!data.length){kafalaOfferList.textContent='لا توجد عروض مجدولة.';return;}
+ for(const offer of data){
+  const now=Date.now();
+  const upcoming=Date.parse(offer.starts_at)>now;
+  const ended=Date.parse(offer.ends_at)<=now;
+  const status=!offer.enabled?'موقوف':ended?'منتهٍ':upcoming?'مجدول':'نشط';
+  const row=document.createElement('div');
+  row.className='kf-offer-row';
+  const label=document.createElement('strong');
+  label.textContent=status;
+  const detail=document.createElement('span');
+  detail.textContent=offer.title+' · '+offer.daily_rate+' درهمًا لليوم · '+dubaiDateTime.format(new Date(offer.starts_at))+' إلى '+dubaiDateTime.format(new Date(offer.ends_at));
+  row.append(label,detail);
+  function action(title,handler){
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='btn btn-o btn-s';
+   button.textContent=title;
+   button.onclick=handler;
+   row.append(button);
+  }
+  if(offer.enabled&&upcoming){
+   action('تعديل',()=>{
+    editedKafalaOffer=offer.id;
+    for(const name of ['title','daily_rate','starts_at','ends_at']){
+     kafalaOfferForm.elements.namedItem(name).value=name.endsWith('_at')?kafalaOfferInputDate(offer[name]):offer[name];
+    }
+    kafalaOfferMessage.textContent='';
+    kafalaOfferCancelEdit.hidden=false;
+    kafalaOfferForm.elements.namedItem('title').focus();
+   });
+  }
+  if(offer.enabled&&!ended){
+   action('إيقاف العرض',async()=>{
+    if(!window.confirm('هل تريد إيقاف هذا العرض؟ الأسعار المثبتة للطلبات السابقة تبقى كما هي.'))return;
+    const {data,error}=await db.from('saahl2_kafala_offers').update({enabled:false}).eq('id',offer.id).select('id');
+    if(error||!data?.length){kafalaOfferMessage.textContent='تعذّر إيقاف العرض.';return;}
+    if(editedKafalaOffer===offer.id)resetKafalaOfferForm();
+    kafalaOfferMessage.textContent='تم إيقاف العرض.';
+    await loadKafalaOffers();
+   });
+  }
+  kafalaOfferList.append(row);
+ }
+}
+
+document.getElementById('kfOfferRefresh').addEventListener('click',loadKafalaOffers);
+kafalaOfferCancelEdit.addEventListener('click',resetKafalaOfferForm);
+kafalaOfferForm.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const values=new FormData(kafalaOfferForm);
+ const offer={
+  title:values.get('title').trim(),
+  daily_rate:Number(values.get('daily_rate')),
+  starts_at:new Date(values.get('starts_at')+'+04:00').toISOString(),
+  ends_at:new Date(values.get('ends_at')+'+04:00').toISOString()
+ };
+ if(!offer.title||offer.starts_at>=offer.ends_at||Date.parse(offer.ends_at)<=Date.now()){
+  kafalaOfferMessage.textContent='أدخل اسم العرض واختر فترة تنتهي مستقبلًا بعد وقت البداية.';
+  return;
+ }
+ const table=db.from('saahl2_kafala_offers');
+ const submit=event.submitter||kafalaOfferForm.querySelector('[type="submit"]');
+ submit.disabled=true;
+ try{
+  const write=editedKafalaOffer?table.update(offer).eq('id',editedKafalaOffer):table.insert(offer);
+  const {data,error}=await write.select('id');
+  if(error||!data?.length){
+   kafalaOfferMessage.textContent=error?.code==='23P01'
+    ?'الفترة تتداخل مع عرض آخر. اختر بداية أو نهاية مختلفة.'
+    :'تعذّر حفظ العرض. حدّث القائمة وحاول مرة أخرى.';
+   return;
+  }
+  resetKafalaOfferForm();
+  kafalaOfferMessage.textContent='تم حفظ العرض.';
+  await loadKafalaOffers();
+ }finally{submit.disabled=false;}
+});
 async function loadKf(){
  const w=document.getElementById('kf-wrap');
  const [{data,error},{data:edits,error:editError}]=await Promise.all([
@@ -1180,7 +1301,12 @@ function kfReviewCard(k,edit,expired,editError){
  }
  const profileFacts=[
   ['الجنسية',k.nationality],['العمر',k.age],['الخبرة',k.experience_years==null?null:k.experience_years+' سنة'],
-  ['مدة الإعلان',k.ad_days==null?null:k.ad_days+' يوم'],['الراتب',k.monthly_salary],['الديانة',k.religion],['الوضع الحالي',k.current_status]
+  ['مدة الإعلان',k.ad_days==null?null:k.ad_days+' يوم'],
+  ...(k.price_snapshot ? [
+   ['الإجمالي المثبّت',k.price_snapshot.total+' درهم'],
+   ['سعر اليوم',k.price_snapshot.daily_rate+' درهم'],
+   ['التسعير',k.price_snapshot.offer_title||'السعر الأساسي']
+  ] : []),['الراتب',k.monthly_salary],['الديانة',k.religion],['الوضع الحالي',k.current_status]
  ];
  const settings='<div class="kf-info"><section><h4>المهارات وسبب النقل</h4><p>'+kfSafe(k.skills?.length?k.skills.join('، '):'غير محددة')+'</p><p>سبب النقل: '+kfSafe(k.reason)+'</p></section>'
    +'<section><h4>بيانات المعلن</h4><p>اسم الكفيل: '+kfSafe(k.sponsor_display_name)+'</p><p>الهاتف: <bdi dir="ltr">'+kfSafe(k.contact_phone)+'</bdi></p>'
