@@ -404,20 +404,54 @@
     }
     showPage('form');
     reserveNumber();
+    refreshQuote();
   };
 
   el('wContact').addEventListener('input', () => { el('allowTransferWhatsapp').checked = false; });
+
+  let currentQuote = null;
+
+  function quoteText(quote, days) {
+    const daily = quote.offer_title
+      ? quote.offer_title + ' · ' + quote.daily_rate + ' درهمًا لليوم بدل ' + quote.base_daily_rate
+      : quote.daily_rate + ' درهمًا لليوم';
+    return daily + (Number.isInteger(days) && days >= 1 && days <= 90
+      ? ' · الإجمالي لـ ' + days + ' يوم: ' + (quote.total ?? quote.daily_rate * days) + ' درهمًا'
+      : '');
+  }
+
+  function renderQuote() {
+    message('kafalaQuoteStatus', currentQuote
+      ? quoteText(currentQuote, Number(el('adDays').value))
+      : 'السعر غير متاح حاليًا. اضغط إعادة تحميل السعر.');
+    el('kafalaReloadPrice').hidden = Boolean(currentQuote);
+  }
+
+  async function refreshQuote() {
+    try {
+      const {data, error} = await _db.rpc('saahl2_kafala_quote');
+      currentQuote = error ? null : data;
+    } catch {
+      currentQuote = null;
+    }
+    renderQuote();
+  }
+
+  el('adDays').addEventListener('input', renderQuote);
+  el('kafalaReloadPrice').addEventListener('click', refreshQuote);
 
   const declarationIds = ['agreeWorker','agreeSponsor','agreeAccuracy','agreeTerms','agreePrivacy'];
   window.processPayment = async () => {
     const msg = 'kafala-pay-msg';
     if (!validateForm()) return message(msg, 'أكمل الحقول المطلوبة.');
     const session = editingKafala ? owner : null;
+    const acceptedQuote = currentQuote;
     const age = Number(el('wAge').value);
     const days = Number(el('adDays').value);
     if (!Number.isInteger(age) || age < 18 || age > 60) return message(msg, 'أدخل عمرًا بين 18 و60 سنة.');
     const pin = el('createOwnerPin').value;
     if (!session) {
+      if (!acceptedQuote) return message(msg, 'حمّل السعر أولًا ثم أرسل الطلب.');
       if (!Number.isInteger(days) || days < 1 || days > 90) return message(msg, 'اختر مدة بين يوم واحد و90 يومًا.');
       if (!declarationIds.every(id => el(id).checked)) return message(msg, 'أكمل جميع إقرارات الإعلان قبل الإرسال.');
       if (!validPin(pin) || pin !== el('createOwnerPinAgain').value) return message(msg, 'أدخل 6 أرقام متطابقة في خانتي الرمز.');
@@ -443,7 +477,8 @@
       } else {
         const number = await reserveNumber();
         if (!number) throw new Error('أعد محاولة تجهيز رقم الطلب قبل الإرسال.');
-        const {data,error} = await _db.rpc('saahl2_submit_transfer', {
+        const {data,error} = await _db.rpc('saahl2_submit_priced_transfer', {
+          p_daily_rate:acceptedQuote.daily_rate,p_offer_id:acceptedQuote.offer_id,
           p_request:requestKey,p_number:number,p_pin:pin,p_days:days,p_fields:payload,
           p_declarations:{version:'2026-11-21',worker_consent:el('agreeWorker').checked,current_sponsor:el('agreeSponsor').checked,
             accuracy:el('agreeAccuracy').checked,official_procedure:el('agreeTerms').checked,privacy:el('agreePrivacy').checked}
@@ -455,17 +490,22 @@
           await reserveNumber();
           throw new Error('انتهت صلاحية الرقم السابق. احفظ الرقم الظاهر ثم أرسل الطلب مرة أخرى.');
         }
+        if (error?.code === 'P4101') {
+          await refreshQuote();
+          throw new Error('تغيّر السعر قبل الإرسال. راجع الإجمالي المحدّث ثم أرسل الطلب مرة أخرى.');
+        }
         if (error) throw new Error('تعذّر إرسال الطلب. تحقق من البيانات وحاول مرة أخرى.');
-        submittedNumber = data;
+        submittedNumber = data.number;
+        message('kafalaSavedPrice', 'السعر المثبّت · ' + quoteText(data.price, data.price.days));
         el('createOwnerPin').value = '';
         el('createOwnerPinAgain').value = '';
         el('formContent').style.display = 'none';
         el('formSuccess').classList.add('show');
-        el('adNum').value = data;
-        updateSavedNumbers(data);
+        el('adNum').value = submittedNumber;
+        updateSavedNumbers(submittedNumber);
         message('copySuccessNumber','');
         const link = new URL('kafala.html', location.href);
-        link.hash = 'manage=' + data;
+        link.hash = 'manage=' + submittedNumber;
         el('trackingLink').value = link.href;
         el('trackingActions').style.display = 'block';
         message('trackingCopyStatus', '');
@@ -492,6 +532,10 @@
 
   async function openFromLocation() {
     const hash = location.hash.slice(1);
+    if (hash === 'new') {
+      window.newKafalaAd();
+      return;
+    }
     if (hash === 'manage' || hash.startsWith('manage=')) {
       const number = numberFrom(hash.slice(7));
       if (!owner || (number && number !== owner.number)) closeOwner();
