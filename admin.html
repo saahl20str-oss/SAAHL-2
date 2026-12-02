@@ -274,7 +274,7 @@ body.dark .office-card{background:color-mix(in srgb,var(--office-accent) 16%,var
 .office-card-heading .bge{white-space:normal}
 .office-card-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .office-card-number{font-size:12px;color:var(--text);overflow-wrap:anywhere;min-width:0}
-.office-card-summary button{min-height:38px;background:var(--white);color:var(--text)}
+.office-card-summary button{min-height:38px;background:var(--white);color:var(--text)}.office-card-summary .office-archive-action{color:var(--red)}
 .office-details-dialog{inline-size:min(560px,calc(100% - 24px));max-block-size:calc(100dvh - 24px);margin:auto;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--white);color:var(--text);overflow:auto}
 .office-details-dialog::backdrop{background:#0f172a90}
 .office-details-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -804,7 +804,15 @@ function renderOff(data){
    officeDialog.showModal();
   });
   details.setAttribute('aria-haspopup','dialog');
-  summary.append(reference,details);
+  const actions=document.createElement('div');
+  actions.className='office-card-actions';
+  actions.append(details);
+  if(office.status!=='archived'){
+   const archive=officeAction('حذف إلى الأرشيف','btn-d office-archive-action',()=>setOfficeArchived(office,true,archive));
+   archive.setAttribute('aria-label','حذف إلى الأرشيف — '+(office.name||'مكتب'));
+   actions.append(archive);
+  }
+  summary.append(reference,actions);
   card.append(officeCardHeading(office),summary);
   wrap.append(card);
  }
@@ -897,7 +905,7 @@ async function setOfficeArchived(office,archive,button){
  try{
   const {data,error}=await db.rpc('saahl2_set_office_archived',{p_office:office.id,p_archive:archive});
   if(error||data!==(archive?'archived':'pending'))throw error||new Error('Unexpected office state');
-  officeDialog.close();
+  if(officeDialog.open)officeDialog.close();
   toast(archive?'تم نقل المكتب إلى الأرشيف':'تم استرجاع المكتب للمراجعة');
   await Promise.all([loadOff(),loadStats(),refreshOfficeQueue()]);
  }catch{toast('تعذّر حفظ حالة المكتب. حدّث القائمة وحاول مجددًا.');}

@@ -314,15 +314,19 @@ try {
    checks++;
    if(!officePass)fails++;
    console.log(JSON.stringify({width,officeApprovalCards:officePass}));
-   await newOffice.getByRole('button',{name:'التفاصيل'}).click();
+   const archiveOffice=newOffice.getByRole('button',{name:'حذف إلى الأرشيف — مكتب جديد'});
+   page.once('dialog',dialog=>dialog.dismiss());
+   await archiveOffice.click();
+   if(!await newOffice.isVisible())fails++;
    page.once('dialog',dialog=>dialog.accept());
-   await officeDialog.getByRole('button',{name:'حذف إلى الأرشيف'}).click();
+   await archiveOffice.click();
    await newOffice.waitFor({state:'hidden'});
    await page.getByRole('button',{name:'أرشيف المكاتب'}).click();
    await newOffice.getByText('مؤرشف',{exact:true}).waitFor();
    await newOffice.getByRole('button',{name:'التفاصيل'}).click();
    await officeDialog.getByRole('button',{name:'تنزيل تفاصيل الأرشيف'}).waitFor();
-   const archiveDetails=await officeDialog.getByText('العاملات (1)',{exact:true}).isVisible();
+   const archiveDetails=await officeDialog.getByText('العاملات (1)',{exact:true}).isVisible()&&
+     await newOffice.getByRole('button',{name:/حذف إلى الأرشيف/}).count()===0;
    page.once('dialog',dialog=>dialog.accept());
    await officeDialog.getByRole('button',{name:'استرجاع للمراجعة'}).click();
    await newOffice.waitFor({state:'hidden'});
