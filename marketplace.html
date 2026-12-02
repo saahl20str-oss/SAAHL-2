@@ -37,7 +37,30 @@ footer{border-top:1px solid #ebe6db;color:#858074;background:#fff}
 @media(max-width:900px){.worker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.site-header{padding:12px 15px;gap:10px}.site-header nav{gap:12px}.site-header nav a{font-size:12px}.brand small{font-size:9px}.worker-grid{grid-template-columns:1fr}.photo{height:280px}.panel{padding:22px}}
 .worker-grid .card{border-top:4px solid var(--card-accent,#b9a77e)}.worker-grid .card .photo{background:linear-gradient(140deg,color-mix(in srgb,var(--card-accent,#b9a77e) 20%,white),#f7f5ef)}.worker-grid .card .worker-meta div{border-color:color-mix(in srgb,var(--card-accent,#b9a77e) 24%,white)}
-.results-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0;color:#766b58;font-size:13px}.sort-label{display:flex;align-items:center;gap:8px}.sort-label select{width:auto;min-width:145px;padding:9px}.office-results{grid-template-columns:repeat(auto-fill,minmax(265px,1fr));align-items:stretch}.office-result{background:#fff;border:1px solid #e9e2d5;border-top:4px solid var(--accent,#baa77f);border-radius:18px;overflow:hidden;box-shadow:0 12px 32px #2920150a;display:flex;flex-direction:column}.office-result .office-cover{height:126px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,white),#faf8f3);display:grid;place-items:center}.office-result .office-cover img{height:90px;width:110px;object-fit:contain}.office-result .office-cover .office-placeholder{font-size:45px;color:#a18a5c}.office-result .office-info{padding:19px;display:flex;flex-direction:column;gap:10px;flex:1}.office-result h3{font-size:21px;margin:0}.office-result .office-location{color:#7b7468;font-size:13px}.office-result .office-desc{font-size:13px;color:#69665f;line-height:1.8;min-height:46px}.office-result .office-count{background:#f8f5ed;border-radius:10px;padding:11px;font-size:14px;color:#6d5832}.office-result .office-count strong{font-size:21px;color:#96762c}.office-result .btn{width:100%;text-align:center;margin-top:auto}.office-breadcrumb{padding:13px 16px;background:#fff;border:1px solid #e9e2d5;border-radius:13px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.office-breadcrumb[hidden],.cv-overlay[hidden],.more-wrap[hidden]{display:none}.office-profile{background:linear-gradient(125deg,#faf7ee,#fff);border:1px solid #e9e2d5;border-radius:18px;padding:23px;display:flex;align-items:center;gap:18px;margin-bottom:16px}.office-profile img{width:88px;height:88px;object-fit:contain}.office-profile h3{font-size:24px;margin:0 0 8px}.office-profile p{margin:4px 0;color:#69665f;line-height:1.8}.office-profile .office-logo-placeholder{font-size:42px;color:#b1954d}.office-worker-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.office-worker-list .photo img{object-fit:contain;background:#f9f8f5}.office-worker-list .card{border-top:4px solid var(--card-accent,#b9a77e)}.office-worker-list .actions{display:grid;grid-template-columns:1fr;gap:8px}.office-worker-list .actions button{background:#f5f0e5;color:#705829}.office-worker-list .actions .btn{background:#b79549;color:white}.more-wrap{text-align:center;margin:24px 0}.cv-overlay{position:fixed;inset:0;background:#111a;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}.cv-dialog{width:min(620px,100%);max-height:90vh;overflow:auto;background:white;border-radius:20px;padding:22px;box-shadow:0 22px 70px #0003}.cv-close{float:left}.cv-head{display:flex;gap:18px;align-items:center;clear:both;padding:15px 0}.cv-head img{width:130px;height:145px;object-fit:contain;background:#f8f6f1;border-radius:12px}.cv-head h2{margin:0 0 8px}.cv-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cv-data div{background:#faf9f5;border:1px solid #eee8da;border-radius:9px;padding:12px}.cv-data small{display:block;color:#807b71;margin-bottom:6px}.cv-data strong{overflow-wrap:anywhere}.cv-section{border-top:1px solid #eee8da;margin-top:18px;padding-top:12px}.cv-section h3{margin:0 0 10px}.cv-section p{white-space:pre-wrap;line-height:1.8}.cv-dialog .btn{width:100%;text-align:center;margin-top:15px}.photo img{object-fit:contain!important;background:#faf9f6}.office-worker-list .photo{height:220px}.worker-grid.office-results .office-result{min-width:0}@media(max-width:650px){.office-profile{align-items:flex-start}.office-profile img{width:60px;height:60px}.cv-head img{width:100px;height:115px}.cv-data{grid-template-columns:1fr 1fr}.office-results{grid-template-columns:1fr}.office-worker-list{grid-template-columns:1fr}}
+.results-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0;color:#766b58;font-size:13px}.sort-label{display:flex;align-items:center;gap:8px}.sort-label select{width:auto;min-width:145px;padding:9px}
+.worker-grid.office-results{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.office-result{background:#fff;border:1px solid #e9e2d5;border-inline-start:3px solid var(--accent,#baa77f);border-radius:13px;box-shadow:0 4px 14px #29201508;display:flex;flex-direction:column;gap:10px;padding:12px}
+.office-card-head{display:flex;align-items:center;gap:10px;min-width:0}
+.office-cover{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:10px;background:#f8f5ed;background:color-mix(in srgb,var(--accent) 18%,#faf8f3)}
+.office-cover img{grid-area:1/1;width:36px;height:36px;object-fit:contain;background:#f8f5ed;border-radius:5px;z-index:1}
+.office-cover .office-placeholder{grid-area:1/1;font-size:24px;color:#806537}
+.office-info{min-width:0}
+.office-result h3{font-size:16px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.office-location,.office-count,.office-verification{font-size:12px;color:#6c604f;line-height:1.45}
+.office-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+.office-count strong{color:#624a22}
+.office-verification{color:#375f52}
+.office-result .open-office{background:#f8f3e7;border:1px solid #e8dabe;color:#59431f;min-height:44px;padding:7px 10px;margin-top:auto;border-radius:9px;font-size:13px}
+.office-result .open-office:hover{background:#f2e6cd}
+.office-result .open-office:focus-visible,.more-wrap button:focus-visible{outline:2px solid #8e6d35;outline-offset:2px}
+.more-wrap.office-pages{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.more-wrap.office-pages[hidden]{display:none}
+.office-pages .reset-btn{min-height:44px}
+.office-pages .reset-btn:disabled{opacity:.55;cursor:default}
+#officePageStatus{font-size:13px;color:#6c604f}
+@media(max-width:940px){.worker-grid.office-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.worker-grid.office-results{grid-template-columns:1fr;gap:8px}.office-result{gap:7px;padding:9px 10px}}
+.office-breadcrumb{padding:13px 16px;background:#fff;border:1px solid #e9e2d5;border-radius:13px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.office-breadcrumb[hidden],.cv-overlay[hidden],.more-wrap[hidden]{display:none}.office-profile{background:linear-gradient(125deg,#faf7ee,#fff);border:1px solid #e9e2d5;border-radius:18px;padding:23px;display:flex;align-items:center;gap:18px;margin-bottom:16px}.office-profile img{width:88px;height:88px;object-fit:contain}.office-profile h3{font-size:24px;margin:0 0 8px}.office-profile p{margin:4px 0;color:#69665f;line-height:1.8}.office-profile .office-logo-placeholder{font-size:42px;color:#b1954d}.office-worker-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.office-worker-list .photo img{object-fit:contain;background:#f9f8f5}.office-worker-list .card{border-top:4px solid var(--card-accent,#b9a77e)}.office-worker-list .actions{display:grid;grid-template-columns:1fr;gap:8px}.office-worker-list .actions button{background:#f5f0e5;color:#705829}.office-worker-list .actions .btn{background:#b79549;color:white}.more-wrap{text-align:center;margin:24px 0}.cv-overlay{position:fixed;inset:0;background:#111a;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}.cv-dialog{width:min(620px,100%);max-height:90vh;overflow:auto;background:white;border-radius:20px;padding:22px;box-shadow:0 22px 70px #0003}.cv-close{float:left}.cv-head{display:flex;gap:18px;align-items:center;clear:both;padding:15px 0}.cv-head img{width:130px;height:145px;object-fit:contain;background:#f8f6f1;border-radius:12px}.cv-head h2{margin:0 0 8px}.cv-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cv-data div{background:#faf9f5;border:1px solid #eee8da;border-radius:9px;padding:12px}.cv-data small{display:block;color:#807b71;margin-bottom:6px}.cv-data strong{overflow-wrap:anywhere}.cv-section{border-top:1px solid #eee8da;margin-top:18px;padding-top:12px}.cv-section h3{margin:0 0 10px}.cv-section p{white-space:pre-wrap;line-height:1.8}.cv-dialog .btn{width:100%;text-align:center;margin-top:15px}.photo img{object-fit:contain!important;background:#faf9f6}.office-worker-list .photo{height:220px}.worker-grid.office-results .office-result{min-width:0}@media(max-width:650px){.office-profile{align-items:flex-start}.office-profile img{width:60px;height:60px}.cv-head img{width:100px;height:115px}.cv-data{grid-template-columns:1fr 1fr}.office-results{grid-template-columns:1fr}.office-worker-list{grid-template-columns:1fr}}
 .site-header .brand-mark{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;border:1px solid #e5d6b3;border-radius:11px;width:38px;height:38px}.nav-brand-image{display:block;width:34px;height:34px;object-fit:contain;mix-blend-mode:multiply}.selection-toolbar,.worker-tools,.contact-choices{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.selection-toolbar button:disabled{opacity:.5;cursor:not-allowed}.worker-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .worker-tools .fav-btn,.worker-tools .cmp-label{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0;min-height:44px;margin:0;padding:8px 6px;border-radius:10px;font-size:13px;line-height:1.4;white-space:nowrap}
 .worker-tools .cmp-label{background:#f1eee7;color:#4e4a43;cursor:pointer}
@@ -149,7 +172,7 @@ body:has(.filter-sheet[open]){overflow:hidden}
   </div>
 </section><section id="workers">
   <div class="section-head">
-    <h2 id="resultsTitle">مكاتب الاستقدام</h2>
+    <h2 id="resultsTitle" tabindex="-1">مكاتب الاستقدام</h2>
     <span id="resultCount" class="result-count" role="status">جارٍ التحميل...</span>
   </div>
   <div class="results-toolbar">
@@ -186,7 +209,11 @@ body:has(.filter-sheet[open]){overflow:hidden}
       </div>
     </form>
   </dialog>
-<div id="officeBreadcrumb" class="office-breadcrumb" hidden></div><div id="results" class="grid worker-grid"><div class="empty">جاري تحميل المكاتب...</div></div><div class="selection-toolbar"><button type="button" id="favoritesOnly" class="reset-btn">♡ المفضلة</button><button type="button" id="compareBtn" class="reset-btn">مقارنة (0/3)</button></div><div id="moreWrap" class="more-wrap" hidden><button id="moreBtn" type="button" class="reset-btn">عرض المزيد</button></div><div id="contactModal" class="cv-overlay" hidden><div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="contactTitle"><button id="closeContact" class="reset-btn cv-close">إغلاق ×</button><h2 id="contactTitle">التواصل مع المكتب</h2><p id="contactWorker"></p><p>ستراجع رسالة الاستفسار في واتساب قبل إرسالها.</p><div class="contact-choices"><button id="inquiryBtn">استفسار</button></div></div></div><div id="compareModal" class="cv-overlay" hidden><div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="compareTitle"><button id="closeCompare" class="reset-btn cv-close">إغلاق ×</button><h2 id="compareTitle">مقارنة العاملات</h2><div id="compareContent" class="comparison-grid"></div></div></div><div id="cvModal" class="cv-overlay" hidden><div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="cvTitle"><button type="button" id="closeCv" class="reset-btn cv-close">إغلاق ×</button><div id="cvContent"></div></div></div><p class="notice">لا يتم الحجز أو دفع أي مبالغ عبر ساهل+. الاتفاق والتعاقد والدفع يتمان مباشرة مع مكتب الاستقدام وفق الإجراءات النظامية. بيانات التوفر يحدّثها المكتب.</p></section><section class="panel" id="how"><span class="eyebrow light">كيف تبدأ؟</span><h2>ثلاث خطوات بسيطة</h2><div class="grid"><div><h3>1. ابحث</h3><p class="muted">اختر الجنسية والإمارة والخبرة لتظهر المكاتب التي لديها عاملات مطابقات.</p></div><div><h3>2. اختر</h3><p class="muted">افتح صفحة المكتب وراجع العاملات والسير الذاتية قبل اتخاذ قرارك.</p></div><div><h3>3. تواصل</h3><p class="muted">اضغط «تواصل مع المكتب» لإعداد رسالة واتساب تحتوي على بياناتها ورقمها المرجعي، ثم أرسلها للمكتب.</p></div></div></section></main><footer>ساهل+ — منصة للبحث والتواصل المباشر، وليست جهة تعاقد أو تحصيل · <a href="legal.html">الشروط والخصوصية والدعم</a></footer><script>
+<div id="officeBreadcrumb" class="office-breadcrumb" hidden></div><div id="results" class="grid worker-grid"><div class="empty">جاري تحميل المكاتب...</div></div><div class="selection-toolbar"><button type="button" id="favoritesOnly" class="reset-btn">♡ المفضلة</button><button type="button" id="compareBtn" class="reset-btn">مقارنة (0/3)</button></div><div id="moreWrap" class="more-wrap" hidden>
+<button id="officePrev" type="button" class="reset-btn" aria-controls="results" hidden>السابق</button>
+<span id="officePageStatus" role="status" hidden></span>
+<button id="moreBtn" type="button" class="reset-btn" aria-controls="results">عرض المزيد</button>
+</div><div id="contactModal" class="cv-overlay" hidden><div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="contactTitle"><button id="closeContact" class="reset-btn cv-close">إغلاق ×</button><h2 id="contactTitle">التواصل مع المكتب</h2><p id="contactWorker"></p><p>ستراجع رسالة الاستفسار في واتساب قبل إرسالها.</p><div class="contact-choices"><button id="inquiryBtn">استفسار</button></div></div></div><div id="compareModal" class="cv-overlay" hidden><div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="compareTitle"><button id="closeCompare" class="reset-btn cv-close">إغلاق ×</button><h2 id="compareTitle">مقارنة العاملات</h2><div id="compareContent" class="comparison-grid"></div></div></div><div id="cvModal" class="cv-overlay" hidden><div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="cvTitle"><button type="button" id="closeCv" class="reset-btn cv-close">إغلاق ×</button><div id="cvContent"></div></div></div><p class="notice">لا يتم الحجز أو دفع أي مبالغ عبر ساهل+. الاتفاق والتعاقد والدفع يتمان مباشرة مع مكتب الاستقدام وفق الإجراءات النظامية. بيانات التوفر يحدّثها المكتب.</p></section><section class="panel" id="how"><span class="eyebrow light">كيف تبدأ؟</span><h2>ثلاث خطوات بسيطة</h2><div class="grid"><div><h3>1. ابحث</h3><p class="muted">اختر الجنسية والإمارة والخبرة لتظهر المكاتب التي لديها عاملات مطابقات.</p></div><div><h3>2. اختر</h3><p class="muted">افتح صفحة المكتب وراجع العاملات والسير الذاتية قبل اتخاذ قرارك.</p></div><div><h3>3. تواصل</h3><p class="muted">اضغط «تواصل مع المكتب» لإعداد رسالة واتساب تحتوي على بياناتها ورقمها المرجعي، ثم أرسلها للمكتب.</p></div></div></section></main><footer>ساهل+ — منصة للبحث والتواصل المباشر، وليست جهة تعاقد أو تحصيل · <a href="legal.html">الشروط والخصوصية والدعم</a></footer><script>
 
 window.addEventListener('load',()=>{
 const db=supabase.createClient('https://hkfxikmpfgixrbrboxeb.supabase.co','sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'saahl2-public-directory'}});
@@ -194,6 +221,8 @@ const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const norm=x=>String(x??'').trim().replace(/\s+/g,' ').toLowerCase();
 const accents=['#b6a06d','#8ca69a','#b4a0b5','#a3aebd','#c1a087','#a9aa8a'];
+const officesPerPage=6;
+let officePage=1;
 let rows=[],approvedOffices=[],officeId=null,visible=6,filtered=[],currentOffice=null,favoritesOnly=false;let favorites=new Set(),comparison=new Set();try{favorites=new Set(JSON.parse(localStorage.getItem('saahl2-favorite-workers')||'[]'))}catch(e){}
 function phone(x){let p=String(x||'').replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('0')&&p.length===10)p='971'+p.slice(1);if(p.length===9&&p.startsWith('5'))p='971'+p;return p.length>=10&&p.length<=15?p:''}
 function workerDirectLink(w){return new URL('marketplace.html#worker='+encodeURIComponent(w.id),location.href).href}
@@ -288,12 +317,46 @@ function officeGroups(items){
  arr.sort((a,b)=>sort==='name'?String(a.office.name).localeCompare(String(b.office.name),'ar'):sort==='emirate'?String(a.office.emirate).localeCompare(String(b.office.emirate),'ar'):b.workers.length-a.workers.length||String(a.office.name).localeCompare(String(b.office.name),'ar'));
  return arr;
 }
+function compactOfficeCard(group,index){
+ const office=group.office;
+ const card=document.createElement('article');
+ card.className='office-result';
+ card.style.setProperty('--accent',accents[index%accents.length]);
+ const count=group.workers.length;
+ card.innerHTML='<div class="office-card-head"><div class="office-cover"><span class="office-placeholder" aria-hidden="true">⌂</span>'
+   +(/^https:\/\//i.test(office.logo_url||'')?officeLogo(office):'')+'</div><div class="office-info"><h3>'+safe(office.name)
+   +'</h3><div class="office-location">'+safe(office.emirate||'الإمارات')+'</div></div></div>'
+   +'<div class="office-card-meta"><span class="office-count">'+(count?'<strong>'+countLabel(count,'عاملة مطابقة','عاملتان مطابقتان','عاملات مطابقات')+'</strong>':'لا توجد عاملات مطابقات')
+   +'</span>'+(hasCurrentLicense(office)?'<span class="office-verification">✓ رخصة موثّقة</span>':'')+'</div>'
+   +'<button type="button" class="btn open-office">عرض العاملات</button>';
+ const open=card.querySelector('button');
+ open.setAttribute('aria-label','عرض العاملات لدى '+office.name);
+ open.onclick=()=>openOffice(group.id);
+ return card;
+}
+function renderPagination(total,forOffices){
+ const wrap=$('moreWrap'),prev=$('officePrev'),next=$('moreBtn'),status=$('officePageStatus');
+ const pages=Math.ceil(total/officesPerPage);
+ wrap.classList.toggle('office-pages',forOffices);
+ wrap.hidden=forOffices?pages<=1:total<=visible;
+ prev.hidden=!forOffices;
+ status.hidden=!forOffices;
+ prev.disabled=officePage<=1;
+ next.disabled=forOffices&&officePage>=pages;
+ next.textContent=forOffices?'التالي':'عرض المزيد';
+ status.textContent=forOffices&&pages>1?'صفحة '+officePage+' من '+pages:'';
+}
 function render(){updateCompareButton();const c=criteria();filtered=rows.filter(w=>matches(w,c)&&(!favoritesOnly||favorites.has(w.id)));const result=$('results');result.replaceChildren();const groups=officeGroups(filtered);const active=officeId?groups.find(g=>g.id===officeId):null;
 $('officeBreadcrumb').hidden=!officeId;$('officeSort').disabled=!!officeId;
 if(officeId&&!active){$('resultCount').textContent='لا توجد عاملات مطابقة داخل المكتب';$('resultsTitle').textContent='العاملات في المكتب';result.innerHTML='<div class="empty">لا توجد عاملات في هذا المكتب تطابق البحث الحالي. جرّب مسح الفلاتر أو العودة للمكاتب.</div>';renderCrumb();$('moreWrap').hidden=true;return}
-if(officeId){renderCrumb();$('resultsTitle').textContent='العاملات في '+active.office.name;$('resultCount').textContent=countLabel(active.workers.length,'عاملة','عاملتان','عاملات');result.className='grid worker-grid office-worker-list';const profile=document.createElement('div');profile.className='office-profile';profile.innerHTML='<div>'+officeLogo(active.office)+'</div><div><h3>'+safe(active.office.name)+'</h3><p>⌖ '+safe(active.office.emirate||'الإمارات')+' · '+(hasCurrentLicense(active.office)?'تم التحقق من الرخصة':'مسجل في ساهل+')+'</p><p>'+safe(active.office.description||'اطّلع على العاملات المتاحات لدى المكتب وتواصل معه مباشرة.')+'</p></div>';result.append(profile);profile.style.gridColumn='1/-1';if(!active.workers.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد عاملات متاحات لدى هذا المكتب حالياً.';result.append(empty)}for(const w of active.workers.slice(0,visible))result.append(workerCard(w));$('moreWrap').hidden=active.workers.length<=visible;return}
+if(officeId){renderCrumb();$('resultsTitle').textContent='العاملات في '+active.office.name;$('resultCount').textContent=countLabel(active.workers.length,'عاملة','عاملتان','عاملات');result.className='grid worker-grid office-worker-list';const profile=document.createElement('div');profile.className='office-profile';profile.innerHTML='<div>'+officeLogo(active.office)+'</div><div><h3>'+safe(active.office.name)+'</h3><p>⌖ '+safe(active.office.emirate||'الإمارات')+' · '+(hasCurrentLicense(active.office)?'تم التحقق من الرخصة':'مسجل في ساهل+')+'</p><p>'+safe(active.office.description||'اطّلع على العاملات المتاحات لدى المكتب وتواصل معه مباشرة.')+'</p>'
+ +(hasCurrentLicense(active.office)?'<p>الرخصة '+safe(active.office.license_number)+' · '+safe(active.office.verified_license_issuer)+' · آخر تحقق '+new Date(active.office.verified_license_at).toLocaleDateString('ar-AE')+'</p>':'')+'</div>';result.append(profile);profile.style.gridColumn='1/-1';if(!active.workers.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد عاملات متاحات لدى هذا المكتب حالياً.';result.append(empty)}for(const w of active.workers.slice(0,visible))result.append(workerCard(w));renderPagination(active.workers.length,false);return}
 $('resultsTitle').textContent=Object.keys(appliedFilters).length||favoritesOnly?'مكاتب الاستقدام المطابقة':'مكاتب الاستقدام';$('resultCount').textContent=countLabel(groups.length,'مكتب','مكتبان','مكاتب')+' · '+countLabel(filtered.length,'عاملة','عاملتان','عاملات');result.className='grid worker-grid office-results';if(!groups.length){result.innerHTML='<div class="empty">لا توجد مكاتب لديها عاملات تطابق هذه المواصفات. جرّب تغيير الفلاتر.</div>';$('moreWrap').hidden=true;return}
-for(const [i,g] of groups.slice(0,visible).entries()){const o=g.office;const card=document.createElement('article');card.className='office-result';card.style.setProperty('--accent',accents[i%accents.length]);card.innerHTML='<div class="office-cover">'+officeLogo(o)+'</div><div class="office-info"><span class="pill">'+(hasCurrentLicense(o)?'✓ تم التحقق من الرخصة':'مسجل في ساهل+')+'</span><h3>'+safe(o.name)+'</h3><div class="office-location">⌖ '+safe(o.emirate||'الإمارات')+'</div><p class="office-desc">'+safe((o.description||'استعرض العاملات المتاحات وتواصل مع المكتب مباشرة.').slice(0,130))+'</p>'+(hasCurrentLicense(o)?'<p class="office-desc">الرخصة '+safe(o.license_number)+' · '+safe(o.verified_license_issuer)+' · آخر تحقق '+new Date(o.verified_license_at).toLocaleDateString('ar-AE')+'</p>':'')+'<div class="office-count"><strong>'+g.workers.length+'</strong> عاملة تطابق بحثك</div><button type="button" class="btn open-office">عرض عاملات المكتب</button></div>';card.querySelector('button').onclick=()=>openOffice(g.id);result.append(card)}$('moreWrap').hidden=groups.length<=visible}
+officePage=Math.min(officePage,Math.ceil(groups.length/officesPerPage));
+const start=(officePage-1)*officesPerPage;
+groups.slice(start,start+officesPerPage).forEach((group,index)=>result.append(compactOfficeCard(group,start+index)));
+renderPagination(groups.length,true);
+}
 function renderCrumb(){const crumb=$('officeBreadcrumb');crumb.replaceChildren();const btn=document.createElement('button');btn.type='button';btn.className='reset-btn';btn.textContent='← العودة إلى نتائج المكاتب';btn.onclick=backToOffices;crumb.append(btn);const label=document.createElement('strong');label.textContent=currentOffice?.name||'صفحة المكتب';crumb.append(label)}
 function openOffice(id){officeId=id;currentOffice=approvedOffices.find(o=>o.id===id)||rows.find(w=>w.office_id===id)?.offices||null;visible=6;history.replaceState(null,'','#office='+encodeURIComponent(id));render();$('workers').scrollIntoView({behavior:'smooth',block:'start'})}
 function backToOffices(){officeId=null;currentOffice=null;visible=6;history.replaceState(null,'',location.pathname+location.search+'#workers');if(!$('openFilters').disabled)render();$('workers').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -309,7 +372,7 @@ function updateCompareButton(){$('compareBtn').textContent='مقارنة ('+comp
 let contactWorker=null;function openContact(w){contactWorker=w;$('contactWorker').textContent=(w.display_name||w.worker_number||'العاملة')+' — '+(w.offices?.name||'المكتب');$('contactModal').hidden=false;document.body.style.overflow='hidden'}
 function closeContact(){$('contactModal').hidden=true;document.body.style.overflow=''}
 $('closeContact').onclick=closeContact;$('contactModal').onclick=e=>{if(e.target===$('contactModal'))closeContact()};$('inquiryBtn').onclick=()=>{const url=waLink(contactWorker);if(url)window.open(url,'_blank','noopener,noreferrer');closeContact()};
-$('favoritesOnly').onclick=()=>{favoritesOnly=!favoritesOnly;officeId=null;visible=6;render()};
+$('favoritesOnly').onclick=()=>{favoritesOnly=!favoritesOnly;officeId=null;officePage=1;visible=6;render()};
 function closeCompare(){$('compareModal').hidden=true;document.body.style.overflow=''}
 $('closeCompare').onclick=closeCompare;$('compareModal').onclick=e=>{if(e.target===$('compareModal'))closeCompare()};
 $('compareBtn').onclick=()=>{const items=rows.filter(w=>comparison.has(w.id));if(items.length<2)return;$('compareContent').innerHTML=items.map(w=>'<article class="compare-item"><div class="photo">'+photo(w)+'</div><h3>'+safe(w.display_name||w.worker_number||'عاملة')+'</h3><p>الجنسية: '+safe(w.nationality||'—')+'</p><p>العمر: '+safe(w.age||'—')+'</p><p>الخبرة: '+safe(w.experience_years||0)+' سنوات</p><p>الراتب: '+safe(w.salary_aed||'حسب المكتب')+'</p></article>').join('');$('compareModal').hidden=false;document.body.style.overflow='hidden'};
@@ -317,6 +380,7 @@ function closeCv(){$('cvModal').hidden=true;document.body.style.overflow=''}
 $('closeCv').onclick=closeCv;$('cvModal').onclick=e=>{if(e.target===$('cvModal'))closeCv()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCv()});
 const filterSheet = $('filterSheet');
 function refreshResults(){
+  officePage = 1;
   visible = 6;
   render();
 }
@@ -342,7 +406,18 @@ $('filterForm').addEventListener('submit', event => {
   filterSheet.close();
 });
 $('officeSort').onchange = refreshResults;
-$('moreBtn').onclick=()=>{visible+=6;render()};
+function changeOfficePage(offset){
+  officePage+=offset;
+  render();
+  $('resultsTitle').focus({preventScroll:true});
+  $('workers').scrollIntoView({block:'start'});
+}
+$('officePrev').onclick=()=>changeOfficePage(-1);
+$('moreBtn').onclick=()=>{
+  if(!officeId){changeOfficePage(1);return;}
+  visible+=6;
+  render();
+};
 async function load(){try{$('results').innerHTML='<div class="empty">جارٍ تحميل مكاتب الاستقدام...</div>';const {data:officeData,error:officeError}=await db.from('offices').select('id,name,emirate,phone,whatsapp,status,logo_url,description,license_number,verified_license_issuer,verified_license_at,verified_license_expires').eq('status','approved').limit(1000);if(officeError)throw officeError;approvedOffices=officeData||[];const {data,error}=await db.from('workers').select('id,office_id,display_name,worker_number,nationality,age,religion,experience_years,salary_aed,skills,languages,description,photo_url,country_experience,offices!inner(id,name,emirate,phone,whatsapp,status,logo_url,description)').eq('status','available').not('publication_consent_at','is',null).eq('offices.status','approved').order('created_at',{ascending:false}).limit(1000);if(error)throw error;rows=(data||[]).filter(w=>w.office_id&&w.offices?.status==='approved');fillFilters();$('openFilters').disabled=false;const workerHash=location.hash.match(/^#worker=([a-f0-9-]{36})$/i);const linkedWorker=workerHash?rows.find(w=>w.id===workerHash[1]):null;if(linkedWorker){officeId=linkedWorker.office_id;currentOffice=approvedOffices.find(o=>o.id===officeId)||linkedWorker.offices;}const fromHash=location.hash.match(/^#office=([a-f0-9-]{36})$/i);if(fromHash&&approvedOffices.some(o=>o.id===fromHash[1])){officeId=fromHash[1];currentOffice=approvedOffices.find(o=>o.id===officeId)}render();if(linkedWorker)openCv(linkedWorker)}catch(e){console.error('Offices load:',e);$('resultCount').textContent='تعذر التحميل';$('results').innerHTML='<div class="empty">تعذر تحميل المكاتب. تحقق من الاتصال ثم حاول مجدداً. <button type="button" id="retryLoad">إعادة المحاولة</button></div>';$('retryLoad').onclick=load}}
 load();
 });

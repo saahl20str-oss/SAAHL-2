@@ -148,15 +148,17 @@ try {
      }
    }finally{await ctx.close();}
  }
- const directory=await browser.newContext({viewport:{width:390,height:844}});
+ for(const width of [390,1280]){
+ const directory=await browser.newContext({viewport:{width,height:844}});
  try{
    const officeId='12345678-4321-4321-4321-123456789abc';
    await directory.route('**/*supabase-js@2*',route=>route.fulfill({
      contentType:'application/javascript',
      body:`window.supabase={createClient:()=>({from(table){
        const office={id:'${officeId}',name:'مكتب تجربة البحث',emirate:'دبي',status:'approved'};
+       const offices=[office,...Array.from({length:12},(_,i)=>({id:'12345678-4321-4321-4321-'+String(i+1).padStart(12,'0'),name:'مكتب '+String(i+1).padStart(2,'0'),emirate:i<7?'دبي':'أبوظبي',status:'approved'}))];
        const chain={select:()=>chain,eq:()=>chain,not:()=>chain,order:()=>chain,
-         limit:async()=>({data:table==='offices'?[office]:[{id:'worker-1',office_id:office.id,offices:office,display_name:'ملف تجريبي'}]})};
+         limit:async()=>({data:table==='offices'?offices:[{id:'worker-1',office_id:office.id,offices:office,display_name:'ملف تجريبي'}]})};
        return chain;
      }})};`
    }));
@@ -165,10 +167,27 @@ try {
    await page.getByRole('heading',{name:'العاملات في مكتب تجربة البحث'}).waitFor();
    await page.getByRole('link',{name:/استعرض المكاتب/}).click();
    await page.getByRole('heading',{name:'مكاتب الاستقدام',exact:true}).waitFor();
-   const pass=new URL(page.url()).hash==='#workers'&&await page.locator('.office-result').count()===1;
+   const cards=page.locator('.office-result');
+   const pass=new URL(page.url()).hash==='#workers'&&await cards.count()===6;
+   const compact=await cards.evaluateAll(nodes=>nodes.every(card=>card.offsetHeight<=158&&card.querySelector('button').offsetHeight>=44));
+   await page.getByRole('button',{name:'التالي',exact:true}).click();
+   await page.getByText('صفحة 2 من 3',{exact:true}).waitFor();
+   const secondPage=await cards.count()===6;
+   await cards.first().getByRole('button',{name:/عرض العاملات لدى/}).click();
+   await page.getByRole('button',{name:/العودة إلى نتائج المكاتب/}).click();
+   await page.getByText('صفحة 2 من 3',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'التالي',exact:true}).click();
+   await page.getByText('صفحة 3 من 3',{exact:true}).waitFor();
+   const lastPage=await cards.count()===1&&await page.getByRole('button',{name:'التالي',exact:true}).isDisabled();
+   await page.getByRole('button',{name:'السابق',exact:true}).click();
+   await page.getByText('صفحة 2 من 3',{exact:true}).waitFor();
+   const paging=compact&&secondPage&&lastPage&&await cards.count()===6;
+   checks++;if(!paging)fails++;
+   console.log(JSON.stringify({width,test:'Compact office directory with thirteen offices',pass:paging}));
    checks++;if(!pass)fails++;
    console.log(JSON.stringify({test:'Browse offices exits the selected office',pass}));
  }finally{await directory.close();}
+ }
  const context=await browser.newContext({viewport:{width:390,height:844}});
  const tab=await context.newPage();
  await tab.goto('http://127.0.0.1:8765/index.html');
