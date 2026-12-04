@@ -307,7 +307,8 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
     <!-- المدة -->
     <div class="card">
       <div class="card-title"><span>📅</span> اختر مدة الإعلان</div>
-      <div class="days-grid">
+      <label id="stripCustomDuration" hidden>عدد الأيام<input id="stripDays" type="number" min="1" max="90" value="3"></label>
+      <div class="days-grid" id="stripLegacyDurations">
         <div class="day-btn" onclick="selectDays(1,this)">
           <div class="day-num">1</div>
           <div class="day-label">يوم</div>
@@ -337,11 +338,11 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
         </div>
         <div class="summary-row">
           <span class="summary-label">الرسوم</span>
-          <span class="summary-value">دون تحصيل</span>
+          <span class="summary-value" id="stripBillingPrice">دون تحصيل</span>
         </div>
       </div>
 
-      <div class="note">
+      <div class="note" id="stripBillingNote">
         الوضع التجريبي: لا يتم تحصيل أي مبلغ الآن. يُحفظ الطلب بانتظار مراجعة الإدارة، ولا يُنشر تلقائياً.
       </div>
 
@@ -358,16 +359,22 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
   </div><!-- /form-screen -->
 
+  <section id="stripBilling" class="card" hidden style="margin-top:16px">
+    <h2>متابعة إعلانات الشريط</h2>
+    <p id="stripBillingMessage" role="status"></p>
+    <div id="stripBillingList"></div>
+  </section>
   <!-- SUCCESS SCREEN -->
   <div id="success-screen">
     <div class="success-icon">🎉</div>
     <h2>تم استلام إعلانك!</h2>
-    <p>تم إرسال طلبك للمراجعة. لن يظهر الإعلان قبل اعتماد الإدارة، ولن يتم تحصيل مبلغ خلال التجربة.<br>شكراً لثقتك في ساهل+.</p>
+    <p id="stripSuccessMessage">تم إرسال طلبك للمراجعة. لن يظهر الإعلان قبل اعتماد الإدارة، ولن يتم تحصيل مبلغ خلال التجربة.<br>شكراً لثقتك في ساهل+.</p>
     <a href="index.html" class="home-btn">العودة للرئيسية</a>
   </div>
 
 </div><!-- /main -->
 
+<script src="saahl-billing.js?v=1"></script>
 <script>
 const SUPA_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPA_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -377,6 +384,36 @@ const db = createClient(SUPA_URL, SUPA_KEY);
 // Payment checkout is initiated by the server; do not instantiate Stripe until configured.
 
 let selectedDays = 3;
+let billingEnabled=false;
+
+async function showStripBilling(){
+  const section=document.getElementById('stripBilling');
+  const note=document.getElementById('stripBillingMessage');
+  const list=document.getElementById('stripBillingList');
+  section.hidden=false;
+  try{
+    const ads=await SaahlBilling.call(db,{kind:'strip',action:'strip-list'});
+    list.replaceChildren();
+    note.textContent=ads.length?'يصبح الدفع متاحًا بعد اعتماد الإعلان.':'لا توجد طلبات إعلان مدفوعة بعد.';
+    for(const ad of ads){
+      const row=document.createElement('p');
+      row.textContent=ad.ad_topic+' · '+ad.amount/100+' درهمًا · '+
+        ({pending:'قيد المراجعة',awaiting_payment:'بانتظار الدفع',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'}[ad.status]||ad.status);
+      if(ad.status==='awaiting_payment'){
+        const pay=document.createElement('button');
+        pay.type='button';pay.className='home-btn';pay.textContent='ادفع عبر Stripe';
+        pay.onclick=async()=>{
+          pay.disabled=true;
+          try{await SaahlBilling.redirect(db,{kind:'strip',action:'checkout',id:ad.id});}
+          catch(error){note.textContent=error.message;pay.disabled=false;}
+        };
+        row.append(' ',pay);
+      }
+      list.append(row);
+    }
+  }catch(error){note.textContent=error.message;}
+}
+
 let selectedWorker=null,selectedOffice=null;
 
 function selectDays(days, el){
@@ -384,13 +421,30 @@ function selectDays(days, el){
   document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('selected'));
   el.classList.add('selected');
   document.getElementById('sum-days').textContent = days + (days===1?' يوم':' أيام');
+  if(billingEnabled)document.getElementById('stripBillingPrice').textContent=String(days*10)+' دراهم';
 }
 
 // Check for success redirect from Stripe
 window.addEventListener('DOMContentLoaded', async ()=>{
   const params = new URLSearchParams(window.location.search);
   const workerId=params.get('worker'), officeId=params.get('office');
+  billingEnabled=await SaahlBilling.enabled(db);
+  if(billingEnabled){
+    document.getElementById('stripBillingPrice').textContent=String(selectedDays*10)+' درهمًا';
+    document.getElementById('stripCustomDuration').hidden=false;
+    document.getElementById('stripLegacyDurations').style.display='none';
+    document.getElementById('stripDays').oninput=event=>{
+      const days=Number(event.target.value);
+      selectedDays=days;
+      const valid=Number.isInteger(days)&&days>=1&&days<=90;
+      document.getElementById('sum-days').textContent=valid?days+' يوم':'—';
+      document.getElementById('stripBillingPrice').textContent=valid?days*10+' درهمًا':'—';
+    };
+    document.getElementById('stripBillingNote').textContent='10 دراهم لليوم. يصبح الدفع عبر Stripe متاحًا بعد اعتماد الطلب، وتبدأ مدة الإعلان بعد تأكيد الدفعة.';
+    document.querySelector('#pay-btn .btn-text').textContent='إرسال طلب الإعلان للمراجعة';
+  }
   const {data:{user}}=await db.auth.getUser();
+  if(user&&billingEnabled)void showStripBilling();
   if(user&&!workerId){
     const {data:office}=await db.from('offices').select('id,name,phone,whatsapp').eq('owner_id',user.id).eq('status','approved').limit(1).maybeSingle();
     if(office){
@@ -416,6 +470,7 @@ async function submitAd(){
   if(!document.getElementById('advertisingConsent').checked){errEl.textContent='وافق على سياسة الإعلان والخصوصية قبل الإرسال.';return;}
   const {data:{user}}=await db.auth.getUser();
   if(!user||!selectedOffice){errEl.textContent='سجّل الدخول بحساب مكتب معتمد لإرسال الإعلان. إعلانات نقل الكفالة تُقدّم في صفحتها المخصصة.';return;}
+  if(!Number.isInteger(selectedDays)||selectedDays<1||selectedDays>90){errEl.textContent='اختر مدة بين يوم واحد و90 يومًا.';return;}
   if(!name){ errEl.textContent='أدخل اسم المعلن'; return; }
   if(!phone){ errEl.textContent='أدخل رقم الهاتف'; return; }
   if(!topic){ errEl.textContent='أدخل عنوان الإعلان'; return; }
@@ -451,6 +506,10 @@ async function submitAd(){
     document.getElementById('form-screen').style.display='none';
     document.getElementById('success-screen').style.display='block';
     document.getElementById('step3-ind').classList.add('active');
+    if(billingEnabled){
+      document.getElementById('stripSuccessMessage').textContent='تم إرسال طلبك للمراجعة. بعد اعتماده ستجد زر الدفع في متابعة إعلانات الشريط.';
+      await showStripBilling();
+    }
 
   } catch(e) {
     errEl.textContent = 'تعذر حفظ الطلب للمراجعة: '+(e.message||String(e))+' — لم يتم تحصيل أي مبلغ.';

@@ -189,7 +189,12 @@ main{max-width:760px;margin:0 auto 65px;padding:0 18px}
       <label><input id="officeTerms" type="checkbox"> أوافق على <a href="legal.html#terms">شروط الاستخدام</a>.</label>
       <label><input id="officePrivacyRead" type="checkbox"> قرأت <a href="legal.html#privacy">سياسة الخصوصية</a>.</label>
       <label><input id="officePrivacyConsent" type="checkbox"> أوافق على معالجة بيانات فتح الحساب وإدارته.</label>
-    </div><button class="secondary hidden" id="signup">إنشاء حساب المكتب</button><p id="signupFeedback" class="office-signup-feedback" role="status" aria-live="polite" hidden></p></div><p class="muted">قد يُطلب منك تأكيد البريد قبل الدخول. لا تُدخل كلمة المرور في أي صفحة أخرى.</p></section><section id="dashboard" class="hidden"><div id="newOfficeWelcome" class="new-office-welcome hidden" role="status"></div><div class="office-hero office-hero-clean"><div class="office-hero-copy"><span class="hero-kicker">لوحة إدارة المكتب</span><h1 id="officeTitle">إدارة أسهل، وعاملاتك في مكان واحد</h1><p>أضف العاملات، حدّث حالة التوفر، واستعرض طلبات الترويج من لوحة منظمة.</p><div id="officeStatus" class="office-status"></div></div></div><div class="office-toolbar"><div class="toolbar-tabs" id="officeTabs"><button id="tabHome" class="tab-active">العاملات</button><button id="tabSettings">إعدادات المكتب</button></div><button id="logout" class="secondary">تبديل المكتب / تسجيل الخروج</button></div><div id="officeSettings" class="panel hidden"><div class="dash-header"><div><h2>إعدادات المكتب</h2><p>تحديث بيانات التواصل والمعلومات الأساسية.</p></div><button id="closeSettings" class="secondary">إغلاق</button></div><section class="office-license-panel hidden" id="officeLicenseSettings" aria-labelledby="officeLicenseTitle">
+    </div><button class="secondary hidden" id="signup">إنشاء حساب المكتب</button><p id="signupFeedback" class="office-signup-feedback" role="status" aria-live="polite" hidden></p></div><p class="muted">قد يُطلب منك تأكيد البريد قبل الدخول. لا تُدخل كلمة المرور في أي صفحة أخرى.</p></section><section id="dashboard" class="hidden"><section class="panel hidden" id="officeBilling">
+  <h2>اشتراك المكتب</h2>
+  <p id="officeBillingMessage" role="status"></p>
+  <button type="button" id="officeBillingCheckout" class="hidden">ابدأ التجربة عبر Stripe</button>
+  <button type="button" id="officeBillingPortal" class="secondary hidden">إدارة الاشتراك والإلغاء</button>
+</section><div id="newOfficeWelcome" class="new-office-welcome hidden" role="status"></div><div class="office-hero office-hero-clean"><div class="office-hero-copy"><span class="hero-kicker">لوحة إدارة المكتب</span><h1 id="officeTitle">إدارة أسهل، وعاملاتك في مكان واحد</h1><p>أضف العاملات، حدّث حالة التوفر، واستعرض طلبات الترويج من لوحة منظمة.</p><div id="officeStatus" class="office-status"></div></div></div><div class="office-toolbar"><div class="toolbar-tabs" id="officeTabs"><button id="tabHome" class="tab-active">العاملات</button><button id="tabSettings">إعدادات المكتب</button></div><button id="logout" class="secondary">تبديل المكتب / تسجيل الخروج</button></div><div id="officeSettings" class="panel hidden"><div class="dash-header"><div><h2>إعدادات المكتب</h2><p>تحديث بيانات التواصل والمعلومات الأساسية.</p></div><button id="closeSettings" class="secondary">إغلاق</button></div><section class="office-license-panel hidden" id="officeLicenseSettings" aria-labelledby="officeLicenseTitle">
   <h3 id="officeLicenseTitle" tabindex="-1">إرفاق نسخة رخصة المكتب</h3>
   <p id="pendingLicenseFeedback" class="office-license-status" role="status" aria-atomic="true">جارٍ التحقق من المرفق…</p>
   <button type="button" class="secondary hidden" id="editOfficeLicense">تعديل بيانات الرخصة ورفع نسخة جديدة</button>
@@ -307,7 +312,8 @@ main{max-width:760px;margin:0 auto 65px;padding:0 18px}
   </div>
   <p id="publicationFeedback" class="worker-editor-note" role="status"></p>
 </dialog>
-<div id="cvModal" class="cv-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cvTitle"><div class="cv-dialog"><button id="closeCV" class="secondary">إغلاق ×</button><div class="cv-profile-header"><div id="cvPhoto" class="cv-photo"></div><div class="cv-profile-info"><span class="cv-eyebrow">الملف التعريفي للعاملة</span><h2 id="cvTitle">السيرة الذاتية</h2><p id="cvNationality"></p><span id="cvWorkerNumber"></span></div></div><div class="cv-office-label">مكتب الاستقدام: <strong id="cvOffice"></strong></div><h3 class="cv-section-title">البيانات والخبرات</h3><div id="cvBody"></div></div></div><script>
+<div id="cvModal" class="cv-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cvTitle"><div class="cv-dialog"><button id="closeCV" class="secondary">إغلاق ×</button><div class="cv-profile-header"><div id="cvPhoto" class="cv-photo"></div><div class="cv-profile-info"><span class="cv-eyebrow">الملف التعريفي للعاملة</span><h2 id="cvTitle">السيرة الذاتية</h2><p id="cvNationality"></p><span id="cvWorkerNumber"></span></div></div><div class="cv-office-label">مكتب الاستقدام: <strong id="cvOffice"></strong></div><h3 class="cv-section-title">البيانات والخبرات</h3><div id="cvBody"></div></div></div><script src="saahl-billing.js?v=1"></script>
+<script>
 window.addEventListener('load',()=>{
 const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),show=(id,on)=>$(id).classList.toggle('hidden',!on);
 const db=supabase.createClient('https://hkfxikmpfgixrbrboxeb.supabase.co','sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz');
@@ -397,7 +403,36 @@ async function showOfficeAnnouncements(accountId){
  next();
 }
 
-async function init(){if(new URLSearchParams(location.search).has('switch')){const {error:logoutError}=await db.auth.signOut();if(logoutError){message('تعذر تبديل الحساب: '+logoutError.message,true);return;}user=null;office=null;history.replaceState(null,'',location.pathname);show('auth',true);show('dashboard',false);show('welcome',true)}let {data,error}=await db.auth.getUser();if(error)console.warn(error);user=data?.user||null;show('auth',!user);show('dashboard',!!user);show('welcome',!user);if(!user){setOfficeBrand(null);show('navSettings',false);show('navLogout',false);return;}let r=await db.from('offices').select('*').eq('owner_id',user.id).maybeSingle();if(r.error){message('تعذر تحميل بيانات المكتب: '+r.error.message,true);return}office=r.data;officeView();if(office)await showOfficeAnnouncements(user.id)}
+async function refreshOfficeBilling(){
+ show('officeBilling',false);
+ if(!office||office.status!=='approved'||!await SaahlBilling.enabled(db))return;
+ const id=office.id;
+ const status=$('officeBillingMessage');
+ show('officeBilling',true);
+ show('officeBillingCheckout',false);
+ show('officeBillingPortal',false);
+ try{
+  const state=await SaahlBilling.call(db,{kind:'office',action:'status',id});
+  if(office?.id!==id)return;
+  const ending=state.trialEnd?new Intl.DateTimeFormat('ar-AE',{dateStyle:'medium',timeZone:'Asia/Dubai'}).format(new Date(state.trialEnd)):'';
+  if(state.subscription==='trialing')status.textContent='التجربة المجانية سارية حتى '+ending+'، ثم 70 درهمًا شهريًا ما لم يُلغَ الاشتراك.';
+  else if(state.subscription==='active')status.textContent='اشتراك المكتب نشط بسعر 70 درهمًا شهريًا.';
+  else if(state.hasCustomer)status.textContent='راجع حالة اشتراكك أو حدّث وسيلة الدفع من بوابة Stripe.';
+  else status.textContent='تجربة مجانية لمدة 3 أشهر، ثم 70 درهمًا شهريًا. يمكنك الإلغاء من بوابة Stripe قبل أول خصم.';
+  const canEnroll=!state.hasCustomer||['canceled','incomplete_expired'].includes(state.subscription);
+  show('officeBillingCheckout',canEnroll);
+  show('officeBillingPortal',state.hasCustomer);
+  $('officeBillingCheckout').textContent=state.hasCustomer?'إعادة الاشتراك عبر Stripe':'ابدأ التجربة عبر Stripe';
+  for(const [buttonId,action] of [['officeBillingCheckout','checkout'],['officeBillingPortal','portal']]){
+   $(buttonId).onclick=async()=>{
+    $(buttonId).disabled=true;
+    try{await SaahlBilling.redirect(db,{kind:'office',action,id});}
+    catch(error){status.textContent=error.message;$(buttonId).disabled=false;}
+   };
+  }
+ }catch(error){status.textContent=error.message;}
+}
+async function init(){if(new URLSearchParams(location.search).has('switch')){const {error:logoutError}=await db.auth.signOut();if(logoutError){message('تعذر تبديل الحساب: '+logoutError.message,true);return;}user=null;office=null;history.replaceState(null,'',location.pathname);show('auth',true);show('dashboard',false);show('welcome',true)}let {data,error}=await db.auth.getUser();if(error)console.warn(error);user=data?.user||null;show('auth',!user);show('dashboard',!!user);show('welcome',!user);if(!user){setOfficeBrand(null);show('navSettings',false);show('navLogout',false);return;}let r=await db.from('offices').select('*').eq('owner_id',user.id).maybeSingle();if(r.error){message('تعذر تحميل بيانات المكتب: '+r.error.message,true);return}office=r.data;officeView();if(office)await Promise.all([showOfficeAnnouncements(user.id),refreshOfficeBilling()])}
 $('showPass').addEventListener('change',()=>{$('password').type=$('showPass').checked?'text':'password'});
 const validEmail=()=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'));
 function signupFeedback(text, state='error'){
