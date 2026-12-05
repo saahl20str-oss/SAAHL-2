@@ -781,6 +781,21 @@ footer{
 }
 </style>
 <script defer src="./pwa-install.js?v=20261119f"></script>
+<style>
+#prices{background:#f7f4ed}
+.saahl-pricing{max-width:1160px;margin:auto}
+.saahl-pricing h2{text-align:center;font-size:clamp(1.55rem,3vw,2.1rem)}
+.saahl-pricing-note{text-align:center;margin:.5rem auto 1.5rem;color:#615949}
+.saahl-pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px}
+.saahl-pricing-grid article{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;padding:20px;border:1px solid #e5d8b8;border-radius:16px;background:#fff}
+.saahl-pricing-grid h3{font-size:1.03rem}
+.saahl-pricing-grid strong{font-size:clamp(1.32rem,3vw,1.6rem);color:#644710;line-height:1.35}
+.saahl-pricing-grid p{color:#534c40;line-height:1.65}
+.saahl-pricing-grid a{display:inline-flex;min-height:44px;align-items:center;margin-top:auto;text-decoration:underline;text-underline-offset:.2em;font-weight:750;color:#644710}
+.saahl-pricing-grid .saahl-pricing-promo{background:#064641;color:#fff;border-color:#064641}
+.saahl-pricing-grid .saahl-pricing-promo :is(strong,a){color:#ffe19c}
+.saahl-pricing-grid .saahl-pricing-promo p{color:#f1f7f5}
+</style>
 </head>
 
 <body>
@@ -1495,6 +1510,17 @@ window.addEventListener('load',loadSpotlight);
   </div>
 </section>
 
+<section class="section" id="prices" aria-labelledby="pricesTitle">
+ <div class="saahl-pricing">
+  <h2 id="pricesTitle" data-t="pricing_title">الاشتراكات والإعلانات</h2>
+  <p class="saahl-pricing-note" data-t="pricing_note">الأسعار المعتمدة عند تفعيل الدفع الإلكتروني. تقديم الطلبات متاح حاليًا دون تحصيل.</p>
+  <div class="saahl-pricing-grid">
+   <article><h3 data-t="pricing_office">اشتراك المكاتب</h3><strong data-t="pricing_office_rate">شهران مجانًا</strong><p data-t="pricing_office_desc">ثم 70 درهمًا شهريًا.</p><a href="office.html?register=1" data-t="pricing_office_link">سجّل مكتبك</a></article>
+   <article><h3 data-t="pricing_strip">إعلان الشريط العلوي</h3><strong data-t="pricing_strip_rate">10 دراهم لليوم</strong><p data-t="pricing_strip_desc">اختر المدة وزد عدد الأيام قبل اعتماد الإدارة.</p><a href="advertise.html" data-t="pricing_strip_link">قدّم طلب إعلان</a></article>
+   <article class="saahl-pricing-promo"><h3 data-t="pricing_transfer">عرض إطلاق نقل الكفالة</h3><strong data-t="pricing_transfer_rate">19 درهمًا لليوم <span aria-hidden="true">·</span> قريبًا</strong><p data-t="pricing_transfer_desc">بدلًا من 30 درهمًا. وفّر 11 درهمًا عن كل يوم خلال العرض.</p><a href="kafala.html#new" data-t="pricing_transfer_link">استعرض نموذج الإعلان</a></article>
+  </div>
+ </div>
+</section>
 <section class="section" id="features">
   <div class="features-layout">
     <div class="features-left reveal">
@@ -1621,6 +1647,9 @@ const T = {
 // Saahl Plus: align every supported language with the direct-contact workflow.
 Object.assign(T.en,{"s2t":"Contact the Office","s2d":"Review the worker profile and contact the recruitment office directly","s3t":"Agree with the Office","s3d":"Arrange contract terms and official procedures directly with the recruitment office","tf12":"Direct office contact","tf13":"Contracts handled by the office","tf14":"Browse without sponsor registration or booking fees","ty1b":"Browse Workers","tf21":"Manage worker profiles","tf22":"Office and worker listings","tf23":"Manage availability","tf24":"Receive enquiries directly","fi2t":"Direct Office Contact","fi2d":"Choose a worker and contact the office directly","fi3t":"Contract Terms with Office","fi3d":"Trial, replacement and guarantee terms, if any, are determined by the office and applicable law","fc2":"No Provisional Booking","fc2d":"Review profiles and contact the office directly","cta_title":"Get started with Saahl Plus","cta_sub":"Browse workers and contact recruitment offices directly","foot_desc":"A directory connecting workers and recruitment offices. Contracts and recruitment deposits are handled outside Saahl Plus","tf31":"Trial listings without a publication fee","tf34":"Published after verification and review","ty2b":"Open Office Portal","td2":"Register your office or manage worker profiles and availability.","fi1d":"Office details are reviewed before approval; customers should independently verify licences","fcopy":"© 2026 Saahl Plus — All rights reserved"});
 Object.assign(T.ur,{"s2t":"دفتر سے براہ راست رابطہ","s2d":"کارکن کی تفصیلات دیکھیں اور دفتر سے براہ راست رابطہ کریں","s3t":"دفتر کے ساتھ معاہدہ","s3d":"معاہدہ اور قانونی کارروائی دفتر کے ساتھ براہ راست مکمل کریں","tf12":"دفتر سے براہ راست رابطہ","tf13":"معاہدہ دفتر کے ساتھ","tf14":"کفیل رجسٹریشن یا بکنگ فیس کے بغیر تلاش","ty1b":"کارکن دیکھیں","tf21":"کارکنوں کے پروفائلز کا انتظام","tf22":"دفتر اور کارکنوں کی تفصیلات","tf23":"دستیابی کا انتظام","tf24":"براہ راست استفسارات","fi2t":"براہ راست رابطہ","fi2d":"کارکن منتخب کریں اور دفتر سے رابطہ کریں","fi3t":"معاہدے کی شرائط دفتر کے ساتھ","fi3d":"تجربہ اور تبدیلی کی شرائط دفتر اور متعلقہ قوانین کے مطابق ہیں","fc2":"عارضی بکنگ نہیں","fc2d":"تفصیلات دیکھ کر دفتر سے رابطہ کریں","cta_title":"ساہل+ کے ساتھ شروع کریں","cta_sub":"کارکن تلاش کریں اور دفاتر سے براہ راست رابطہ کریں","foot_desc":"کارکنوں اور دفاتر کی ڈائریکٹری؛ معاہدے اور رقوم کا انتظام پلیٹ فارم سے باہر ہوتا ہے","tf31":"آزمائشی اشتہار مفت ہے","tf34":"تصدیق اور جائزے کے بعد اشاعت","ty2b":"دفاتر کا پورٹل کھولیں","td2":"دفتر رجسٹر کریں یا کارکنوں کے پروفائل اور دستیابی کا انتظام کریں۔","fi1d":"دفتر کی معلومات کی جانچ ہوتی ہے؛ لائسنس کی تصدیق خود کریں","fcopy":"© 2026 ساہل+"});
+Object.assign(T.ar, {"pricing_title":"الاشتراكات والإعلانات","pricing_note":"الأسعار المعتمدة عند تفعيل الدفع الإلكتروني. تقديم الطلبات متاح حاليًا دون تحصيل.","pricing_office":"اشتراك المكاتب","pricing_office_rate":"شهران مجانًا","pricing_office_desc":"ثم 70 درهمًا شهريًا.","pricing_office_link":"سجّل مكتبك","pricing_strip":"إعلان الشريط العلوي","pricing_strip_rate":"10 دراهم لليوم","pricing_strip_desc":"اختر المدة وزد عدد الأيام قبل اعتماد الإدارة.","pricing_strip_link":"قدّم طلب إعلان","pricing_transfer":"عرض إطلاق نقل الكفالة","pricing_transfer_rate":"19 درهمًا لليوم · قريبًا","pricing_transfer_desc":"بدلًا من 30 درهمًا. وفّر 11 درهمًا عن كل يوم خلال العرض.","pricing_transfer_link":"استعرض نموذج الإعلان"});
+Object.assign(T.en, {"pricing_title":"Subscriptions and advertising","pricing_note":"Prices apply once online payments are enabled. You can submit requests without payment today.","pricing_office":"Office subscription","pricing_office_rate":"Two months free","pricing_office_desc":"Then AED 70 per month.","pricing_office_link":"Register your office","pricing_strip":"Top banner ad","pricing_strip_rate":"AED 10 per day","pricing_strip_desc":"Choose your duration and add days before approval.","pricing_strip_link":"Submit an ad request","pricing_transfer":"Sponsorship-transfer launch offer","pricing_transfer_rate":"AED 19 per day · Coming soon","pricing_transfer_desc":"Save AED 11 per day compared with the standard AED 30 price during the offer.","pricing_transfer_link":"View the ad form"});
+Object.assign(T.ur, {"pricing_title":"رکنیت اور اشتہارات","pricing_note":"آن لائن ادائیگی فعال ہونے پر یہ قیمتیں لاگو ہوں گی۔ فی الحال درخواست مفت جمع کریں۔","pricing_office":"دفتر کی رکنیت","pricing_office_rate":"دو مہینے مفت","pricing_office_desc":"اس کے بعد 70 درہم ماہانہ۔","pricing_office_link":"اپنا دفتر رجسٹر کریں","pricing_strip":"اوپر کا بینر اشتہار","pricing_strip_rate":"10 درہم فی دن","pricing_strip_desc":"مدت منتخب کریں اور منظوری سے پہلے دن بڑھائیں۔","pricing_strip_link":"اشتہار کی درخواست دیں","pricing_transfer":"کفالت منتقلی کی افتتاحی پیشکش","pricing_transfer_rate":"19 درہم فی دن · جلد آرہی ہے","pricing_transfer_desc":"پیشکش کے دوران 30 درہم کی بنیادی قیمت کے مقابلے میں 11 درہم روزانہ بچائیں۔","pricing_transfer_link":"اشتہار فارم دیکھیں"});
 let lang = 'ar';
 function applyLang(l) {
   lang = l;

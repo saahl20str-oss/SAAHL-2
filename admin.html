@@ -1542,11 +1542,11 @@ async function appAd(id){
  if(a.payment_intent_id){toast('هذا الإعلان مرتبط بدفعة سابقة؛ يلزم مراجعتها قبل الاعتماد');return;}
  const now=new Date(),expiry=new Date(now.getTime()+(Number(a.days)||1)*86400000);
  const {data,error}=await db.from('strip_ads').update({status:'approved',starts_at:now.toISOString(),expires_at:expiry.toISOString()})
-  .eq('id',id).eq('status','pending').select('id,status').maybeSingle();
+  .eq('id',id).eq('status','pending').eq('days',a.days).select('id,status').maybeSingle();
  if(error){toast('تعذر اعتماد الإعلان: '+error.message);return;}
  toast(data?.status==='awaiting_payment'?'تم اعتماد الإعلان وإتاحته للدفع':data?.id===id&&data.status==='approved'
   ?'تم اعتماد الإعلان دون تحصيل مالي ✓'
-  :'لم يُحفظ اعتماد جديد. تحقّق من الحالة الحالية للإعلان في القائمة.');
+  :'تعذّر اعتماد الإعلان. راجع المدة والحالة المحدّثتين في القائمة ثم حاول مرة أخرى.');
  await loadAds();
 }
 async function delAd(id){
