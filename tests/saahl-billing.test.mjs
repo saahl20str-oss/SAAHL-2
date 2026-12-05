@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { officeTrialEnd, checkoutParameters, confirmedAdPayment, verifyStripeEvent } from '../supabase/functions/saahl-billing/stripe.mjs';
+import { billingSite, officeTrialEnd, checkoutParameters, confirmedAdPayment, verifyStripeEvent } from '../supabase/functions/saahl-billing/stripe.mjs';
 
 test('office trial uses three calendar months in the UAE', () => {
   assert.equal(officeTrialEnd(new Date('2027-01-31T01:15:00Z')), Date.parse('2027-04-30T01:15:00Z') / 1000);
@@ -39,4 +39,15 @@ test('Stripe webhook requires an intact body, a valid signature and a recent tim
   assert.equal(await verifyStripeEvent(raw+' ',header,key,now),false);
   assert.equal(await verifyStripeEvent(raw,header,key,now+301),false);
   assert.equal(await verifyStripeEvent(raw,header,'another_key',now),false);
+});
+
+test('Stripe sandbox stays separate from the production site and database', () => {
+  const preview = 'https://preview.example.com/billing';
+  const testDb = 'https://test-project.supabase.co';
+  assert.equal(billingSite('test',preview,testDb),preview+'/');
+  assert.equal(billingSite('test','https://saahl20str-oss.github.io/preview/',testDb),null);
+  assert.equal(billingSite('test',preview,'https://hkfxikmpfgixrbrboxeb.supabase.co'),null);
+  assert.equal(billingSite('test','https://preview.example.com/?value=secret',testDb),null);
+  assert.equal(billingSite('test','',testDb),null);
+  assert.equal(billingSite('live',preview,testDb),'https://saahl20str-oss.github.io/SAAHL-2/');
 });

@@ -1,6 +1,5 @@
-import { checkoutParameters, confirmedAdPayment, officeTrialEnd, OFFICE_MONTHLY_FILS, verifyStripeEvent } from './stripe.mjs';
+import { billingSite, checkoutParameters, confirmedAdPayment, officeTrialEnd, OFFICE_MONTHLY_FILS, verifyStripeEvent } from './stripe.mjs';
 
-const site = 'https://saahl20str-oss.github.io/SAAHL-2/';
 const project = Deno.env.get('SUPABASE_URL') ?? '';
 const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const stripeKey = Deno.env.get('SAAHL_STRIPE_SECRET_KEY') ?? '';
@@ -8,9 +7,10 @@ const stripeHook = Deno.env.get('SAAHL_STRIPE_WEBHOOK_SECRET') ?? '';
 const officePrice = Deno.env.get('SAAHL_STRIPE_OFFICE_PRICE_ID') ?? '';
 const mode = Deno.env.get('SAAHL_STRIPE_MODE');
 const isLive = mode === 'live';
-const ready = (isLive || mode === 'test') &&
+const site = billingSite(mode, Deno.env.get('SAAHL_STRIPE_TEST_SITE_URL'), project);
+const ready = site !== null &&
   new RegExp('^(sk|rk)_' + mode + '_').test(stripeKey) && stripeHook.startsWith('whsec_');
-const siteOrigin = new URL(site).origin;
+const siteOrigin = site ? new URL(site).origin : '';
 const cors = {
   'access-control-allow-origin': siteOrigin,
   'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
@@ -139,7 +139,7 @@ async function startCheckout(order: Record<string, any>, user: { email?: string 
   const params = checkoutParameters({
     id: order.id, kind: order.kind, amount: order.amount, customer, checkoutExpires: checkoutExpires(order),
     trialEnd: order.kind === 'office' && !order.trial_used ? officeTrialEnd(new Date(order.attempt_started_at)) : undefined,
-  }, site, officePrice);
+  }, site!, officePrice);
   const session = await stripe('checkout/sessions', params, 'saahl-checkout-' + order.attempt);
   if (!await rpc('saahl_billing_bind', { p_id: order.id, p_attempt: order.attempt, p_session: session.id, p_customer: customer })) {
     return response({ error: 'retry' }, 409);

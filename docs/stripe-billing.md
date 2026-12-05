@@ -12,7 +12,7 @@ This integration starts disabled. Test it on a separate Supabase project with a 
 
 ## Release verification
 
-- Set the return site and its allowed origin to the isolated test site for the sandbox exercise.
+- Set `SAAHL_STRIPE_TEST_SITE_URL` to the isolated HTTPS test site and point the test site's Supabase client configuration at the isolated database. Test mode refuses to start with the production website origin or production database.
 - Run `node --test tests/saahl-billing.test.mjs`.
 - Apply the migration to the isolated database and enable `saahl_billing.configuration.enabled` there. Verify a three-month trial, cancellation in the customer portal, office visibility after ending the subscription, and sandbox settlements for a strip ad and a discounted transfer ad. Confirm that approvals do not publish unpaid ads, refreshing the return page never grants access, and duplicate webhook deliveries do not extend an ad.
 - Confirm tax treatment, the invoice issuer, and the published terms for trial cancellation and ad refunds before enabling the public checkout. The integration uses the prices shown in the application and does not add tax automatically.

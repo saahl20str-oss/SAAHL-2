@@ -1,3 +1,21 @@
+export const PRODUCTION_SITE = 'https://saahl20str-oss.github.io/SAAHL-2/';
+const productionSupabaseOrigin = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
+
+export function billingSite(mode, testSite, projectUrl) {
+  if (mode === 'live') return PRODUCTION_SITE;
+  if (mode !== 'test' || !testSite || !projectUrl) return null;
+  try {
+    const site = new URL(testSite);
+    const project = new URL(projectUrl);
+    if (site.protocol !== 'https:' || site.username || site.password || site.search || site.hash ||
+        site.origin === new URL(PRODUCTION_SITE).origin || project.origin === productionSupabaseOrigin) return null;
+    if (!site.pathname.endsWith('/')) site.pathname += '/';
+    return site.href;
+  } catch {
+    return null;
+  }
+}
+
 export const OFFICE_MONTHLY_FILS = 7000;
 export const STRIP_DAILY_FILS = 1000;
 
