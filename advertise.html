@@ -399,6 +399,26 @@ async function showStripBilling(){
       const row=document.createElement('p');
       row.textContent=ad.ad_topic+' · '+ad.amount/100+' درهمًا · '+
         ({pending:'قيد المراجعة',awaiting_payment:'بانتظار الدفع',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'}[ad.status]||ad.status);
+      if(ad.status==='pending'&&ad.days<90){
+        const form=document.createElement('form');
+        const label=document.createElement('label');
+        const days=document.createElement('input');
+        const save=document.createElement('button');
+        label.textContent='عدد الأيام الجديد';
+        days.type='number';days.min=String(ad.days+1);days.max='90';days.value=String(ad.days+1);days.required=true;
+        save.type='submit';save.className='home-btn';save.textContent='زيادة المدة';
+        label.append(days);form.append(label,save);
+        form.onsubmit=async event=>{
+          event.preventDefault();save.disabled=true;
+          try{
+            await SaahlBilling.call(db,{kind:'strip',action:'strip-extend',id:ad.id,days:Number(days.value)});
+            await showStripBilling();
+            note.textContent='تم تحديث المدة والإجمالي.';
+          }catch(error){note.textContent=error.message;save.disabled=false;}
+        };
+        list.append(row,form);
+        continue;
+      }
       if(ad.status==='awaiting_payment'){
         const pay=document.createElement('button');
         pay.type='button';pay.className='home-btn';pay.textContent='ادفع عبر Stripe';

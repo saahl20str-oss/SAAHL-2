@@ -418,7 +418,7 @@ async function refreshOfficeBilling(){
   if(state.subscription==='trialing')status.textContent='التجربة المجانية سارية حتى '+ending+'، ثم 70 درهمًا شهريًا ما لم يُلغَ الاشتراك.';
   else if(state.subscription==='active')status.textContent='اشتراك المكتب نشط بسعر 70 درهمًا شهريًا.';
   else if(state.hasCustomer)status.textContent='راجع حالة اشتراكك أو حدّث وسيلة الدفع من بوابة Stripe.';
-  else status.textContent='تجربة مجانية لمدة 3 أشهر، ثم 70 درهمًا شهريًا. يمكنك الإلغاء من بوابة Stripe قبل أول خصم.';
+  else status.textContent='تجربة مجانية لمدة شهرين، ثم 70 درهمًا شهريًا. يمكنك الإلغاء من بوابة Stripe قبل أول خصم.';
   const canEnroll=!state.hasCustomer||['canceled','incomplete_expired'].includes(state.subscription);
   show('officeBillingCheckout',canEnroll);
   show('officeBillingPortal',state.hasCustomer);

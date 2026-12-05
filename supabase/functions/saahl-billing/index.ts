@@ -158,7 +158,7 @@ Deno.serve(async request => {
     const payload = await request.json();
     const { action, kind, id, number, pin } = payload;
     if (!['office', 'strip', 'transfer'].includes(kind) ||
-        !['status', 'checkout', 'portal', 'strip-list'].includes(action)) return response({ error: 'invalid' }, 400);
+        !['status', 'checkout', 'portal', 'strip-list', 'strip-extend'].includes(action)) return response({ error: 'invalid' }, 400);
     const user = kind === 'transfer' ? null : await getUser(request);
     if (kind !== 'transfer' && !user) return response({ error: 'unauthorized' }, 401);
     if (action === 'strip-list') {
@@ -166,6 +166,13 @@ Deno.serve(async request => {
       return response(await rpc('saahl_billing_strip_list', { p_user: user.id }));
     }
     if (kind !== 'transfer' && (typeof id !== 'string' || !uuid.test(id))) return response({ error: 'invalid' }, 400);
+    if (action === 'strip-extend') {
+      if (kind !== 'strip' || !Number.isInteger(payload.days) || payload.days < 1 || payload.days > 90) {
+        return response({ error: 'invalid' }, 400);
+      }
+      const result = await rpc('saahl_billing_extend_strip', { p_user: user.id, p_target: id, p_days: payload.days });
+      return response(result, result.error ? 409 : 200);
+    }
     if (kind === 'transfer' && (typeof number !== 'string' || !/^(\d{8}|[0-9A-F]{16})$/.test(number) ||
         typeof pin !== 'string' || !/^\d{6}$/.test(pin))) return response({ error: 'invalid' }, 400);
     const result = await rpc('saahl_billing_order', {

@@ -25,7 +25,7 @@ export function officeTrialEnd(start) {
   const local = new Date(start.getTime() + dubaiOffset);
   const day = local.getUTCDate();
   local.setUTCDate(1);
-  local.setUTCMonth(local.getUTCMonth() + 3);
+  local.setUTCMonth(local.getUTCMonth() + 2);
   const lastDay = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 0)).getUTCDate();
   local.setUTCDate(Math.min(day, lastDay));
   return Math.floor((local.getTime() - dubaiOffset) / 1000);

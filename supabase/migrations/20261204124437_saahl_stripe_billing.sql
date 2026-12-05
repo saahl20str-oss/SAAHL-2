@@ -68,8 +68,12 @@ begin
 
   select exists(select 1 from saahl_billing.orders o where o.kind=order_kind and o.target_id=old.id and o.paid_at is not null) into paid;
   if order_kind = 'strip' then
-    new.amount := old.amount;
-    new.days := old.days;
+    if old.status = 'pending' and new.status = 'pending' then
+      new.amount := new.days * 10;
+    else
+      new.amount := old.amount;
+      new.days := old.days;
+    end if;
     if not paid and new.status in ('approved','active') then
       new.status := 'awaiting_payment';
       new.starts_at := null;
@@ -278,3 +282,27 @@ to anon,authenticated using (
   and (not billing_required or owner_id=(select auth.uid()) or public.is_saahl_admin()
        or (status in ('approved','active') and starts_at<=now() and expires_at>now()))
 );
+
+-- Serialize edits with approval through the ad row. The owner may only extend pending ads.
+create function public.saahl_billing_extend_strip(p_user uuid,p_target uuid,p_days integer)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  saved_days integer;
+begin
+  if not public.saahl_billing_enabled() or p_days is null or p_days not between 1 and 90 then
+    return jsonb_build_object('error','invalid');
+  end if;
+  update public.strip_ads a set days=p_days
+  from public.offices o
+  where a.id=p_target and a.owner_id=p_user and o.id=a.office_id and o.owner_id=p_user
+    and o.status='approved' and a.status='pending' and a.billing_required
+    and a.archived_with_office is null and p_days>a.days
+  returning a.days into saved_days;
+  if not found then return jsonb_build_object('error','duration_locked'); end if;
+  return jsonb_build_object('days',saved_days,'amount',saved_days*1000);
+end;
+$$;
+
+revoke all on function public.saahl_billing_extend_strip(uuid,uuid,integer) from public,anon,authenticated;
+grant execute on function public.saahl_billing_extend_strip(uuid,uuid,integer) to service_role;

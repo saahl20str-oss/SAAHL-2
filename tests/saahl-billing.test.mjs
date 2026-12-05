@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { billingSite, officeTrialEnd, checkoutParameters, confirmedAdPayment, verifyStripeEvent } from '../supabase/functions/saahl-billing/stripe.mjs';
 
-test('office trial uses three calendar months in the UAE', () => {
-  assert.equal(officeTrialEnd(new Date('2027-01-31T01:15:00Z')), Date.parse('2027-04-30T01:15:00Z') / 1000);
-  assert.equal(officeTrialEnd(new Date('2026-12-04T20:00:00Z')), Date.parse('2027-03-04T20:00:00Z') / 1000);
+test('office trial uses two calendar months in the UAE', () => {
+  assert.equal(officeTrialEnd(new Date('2027-01-31T01:15:00Z')), Date.parse('2027-03-31T01:15:00Z') / 1000);
+  assert.equal(officeTrialEnd(new Date('2026-12-04T20:00:00Z')), Date.parse('2027-02-04T20:00:00Z') / 1000);
 });
 
 test('business membership and ad orders create different Stripe Checkout modes', () => {
