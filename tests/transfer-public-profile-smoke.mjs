@@ -24,6 +24,7 @@ try {
     await page.route('**/*supabase-js@2*',route=>route.fulfill({contentType:'application/javascript',body:`
       window.requests = [];
       window.supabase = {createClient:()=>({async rpc(name,args) {
+        if(name==='saahl_billing_enabled') return {data:false,error:null};
         const legacy = new URLSearchParams(location.search).has('legacy');
         if (name==='saahl2_public_transfer_profiles_with_availability') return legacy
           ? {error:{code:'PGRST202'}} : {data:${JSON.stringify(rows)}};

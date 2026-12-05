@@ -1312,7 +1312,7 @@ async function loadKf(){
 
 function kfReviewCard(k,edit,expired,editError){
  const rejected=!edit&&k.review_status==='rejected'&&!k.is_active;
- const status=expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
+ const status=k.billing_required&&k.review_status==='approved'&&!k.starts_at&&!edit?'بانتظار الدفع':expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
  const tone=expired||rejected||status==='موقوف'?'closed':status==='منشور'?'live':'review';
  const badge=tone==='closed'?'expired':tone==='live'?'active':'pending';
  const remaining=k.is_active&&k.ends_at?Math.max(0,Math.ceil((new Date(k.ends_at)-Date.now())/86400000)):null;
@@ -1331,9 +1331,9 @@ function kfReviewCard(k,edit,expired,editError){
   actions='<div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'rejected\',this)">حذف الطلب</button></div>';
  }else{
   const decision=!edit&&!editError&&k.review_status==='pending_review'
-    ?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">اعتماد ونشر</button><button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'';
+    ?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">'+(k.billing_required?'اعتماد للدفع':'اعتماد ونشر')+'</button><button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'';
   const visibility=k.is_active?'<button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'stop\')">إيقاف</button>'
-    :k.review_status==='approved'?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'resume\')">استئناف إن لم تنتهِ المدة</button>':'';
+    :k.review_status==='approved'&&k.starts_at?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'resume\')">استئناف إن لم تنتهِ المدة</button>':'';
   if(decision||visibility)actions='<div class="kf-actions">'+decision+visibility+'</div>';
  }
  const profileFacts=[
@@ -1495,7 +1495,7 @@ async function loadAds(){
   const title=document.createElement('strong');title.textContent=a.ad_topic||'إعلان';
   heading.append(title,saahlAdLine(a.advertiser_name||'معلن غير محدد','ad-office-name'));
   const state=document.createElement('span');state.className='bge '+(a.status==='pending'?'pending':'active');
-  state.textContent=a.status==='pending'?'بانتظار المراجعة':(['active','approved'].includes(a.status)?'معتمد':a.status||'—');
+  state.textContent=a.status==='awaiting_payment'?'بانتظار الدفع':a.status==='pending'?'بانتظار المراجعة':(['active','approved'].includes(a.status)?'معتمد':a.status||'—');
   const photo=saahlAdDetails(a.worker_photo_url).photo||parsed.photo;
   if(photo){
    const img=document.createElement('img');
@@ -1538,13 +1538,13 @@ async function loadAds(){
 function updateAdsBadge(n){const b=document.getElementById('ads-badge');if(!b)return;if(n>0){b.textContent=n>99?'99+':n;b.style.display='flex';}else{b.style.display='none';}}
 async function appAd(id){
  const a=aAds.find(x=>x.id===id);if(!a||a.status!=='pending')return;
- if(!confirm('اعتماد الإعلان ونشره لمدة '+(a.days||1)+' يوم دون تحصيل مالي أثناء التجربة؟'))return;
+ if(!confirm(a.billing_required?'اعتماد الإعلان وإتاحته للدفع؟':'اعتماد الإعلان ونشره لمدة '+(a.days||1)+' يوم دون تحصيل مالي أثناء التجربة؟'))return;
  if(a.payment_intent_id){toast('هذا الإعلان مرتبط بدفعة سابقة؛ يلزم مراجعتها قبل الاعتماد');return;}
  const now=new Date(),expiry=new Date(now.getTime()+(Number(a.days)||1)*86400000);
  const {data,error}=await db.from('strip_ads').update({status:'approved',starts_at:now.toISOString(),expires_at:expiry.toISOString()})
   .eq('id',id).eq('status','pending').eq('days',a.days).select('id,status').maybeSingle();
  if(error){toast('تعذر اعتماد الإعلان: '+error.message);return;}
- toast(data?.id===id&&data.status==='approved'
+ toast(data?.status==='awaiting_payment'?'تم اعتماد الإعلان وإتاحته للدفع':data?.id===id&&data.status==='approved'
   ?'تم اعتماد الإعلان دون تحصيل مالي ✓'
   :'تعذّر اعتماد الإعلان. راجع المدة والحالة المحدّثتين في القائمة ثم حاول مرة أخرى.');
  await loadAds();

@@ -342,7 +342,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
         </div>
       </div>
 
-      <div class="note">
+      <div class="note" id="stripBillingNote">
         الوضع التجريبي: لا يتم تحصيل أي مبلغ الآن. يُحفظ الطلب بانتظار مراجعة الإدارة، ولا يُنشر تلقائياً.
       </div>
 
@@ -364,16 +364,22 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
     <p id="pendingStripStatus" role="status"></p>
     <div id="pendingStripList"></div>
   </section>
+  <section id="stripBilling" class="card" hidden style="margin-top:16px">
+    <h2>متابعة إعلانات الشريط</h2>
+    <p id="stripBillingMessage" role="status"></p>
+    <div id="stripBillingList"></div>
+  </section>
   <!-- SUCCESS SCREEN -->
   <div id="success-screen">
     <div class="success-icon">🎉</div>
     <h2>تم استلام إعلانك!</h2>
-    <p>تم إرسال طلبك للمراجعة. لن يظهر الإعلان قبل اعتماد الإدارة، ولن يتم تحصيل مبلغ خلال التجربة.<br>شكراً لثقتك في ساهل+.</p>
+    <p id="stripSuccessMessage">تم إرسال طلبك للمراجعة. لن يظهر الإعلان قبل اعتماد الإدارة، ولن يتم تحصيل مبلغ خلال التجربة.<br>شكراً لثقتك في ساهل+.</p>
     <a href="index.html" class="home-btn">العودة للرئيسية</a>
   </div>
 
 </div><!-- /main -->
 
+<script src="saahl-billing.js?v=1"></script>
 <script>
 const SUPA_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPA_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -383,12 +389,42 @@ const db = createClient(SUPA_URL, SUPA_KEY);
 // Payment checkout is initiated by the server; do not instantiate Stripe until configured.
 
 let selectedDays = 3;
+let billingEnabled=false;
+
+async function showStripBilling(){
+  const section=document.getElementById('stripBilling');
+  const note=document.getElementById('stripBillingMessage');
+  const list=document.getElementById('stripBillingList');
+  section.hidden=false;
+  try{
+    const ads=await SaahlBilling.call(db,{kind:'strip',action:'strip-list'});
+    list.replaceChildren();
+    note.textContent=ads.some(ad=>ad.status==='awaiting_payment')?'تتوفر أدناه الإعلانات المعتمدة الجاهزة للدفع.':'تظهر الإعلانات هنا بعد انتهاء مراجعتها.';
+    for(const ad of ads.filter(item=>item.status!=='pending')){
+      const row=document.createElement('p');
+      row.textContent=ad.ad_topic+' · '+ad.amount/100+' درهمًا · '+
+        ({pending:'قيد المراجعة',awaiting_payment:'بانتظار الدفع',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'}[ad.status]||ad.status);
+      if(ad.status==='awaiting_payment'){
+        const pay=document.createElement('button');
+        pay.type='button';pay.className='home-btn';pay.textContent='ادفع عبر Stripe';
+        pay.onclick=async()=>{
+          pay.disabled=true;
+          try{await SaahlBilling.redirect(db,{kind:'strip',action:'checkout',id:ad.id});}
+          catch(error){note.textContent=error.message;pay.disabled=false;}
+        };
+        row.append(' ',pay);
+      }
+      list.append(row);
+    }
+  }catch(error){note.textContent=error.message;}
+}
+
 let selectedWorker=null,selectedOffice=null;
 
 function updateStripDuration(days){
   const valid=Number.isInteger(days)&&days>=1&&days<=90;
   document.getElementById('sum-days').textContent=valid?days+' يوم':'—';
-  document.getElementById('price-preview').textContent=valid?days*10+' درهمًا عند تفعيل الدفع':'—';
+  document.getElementById('price-preview').textContent=valid?days*10+' درهمًا'+(billingEnabled?'':' عند تفعيل الدفع'):'—';
 }
 
 document.getElementById('stripDuration').addEventListener('input',event=>{
@@ -454,8 +490,15 @@ function selectDays(days, el){
 window.addEventListener('DOMContentLoaded', async ()=>{
   const params = new URLSearchParams(window.location.search);
   const workerId=params.get('worker'), officeId=params.get('office');
+  billingEnabled=await SaahlBilling.enabled(db);
+  if(billingEnabled){
+    updateStripDuration(selectedDays);
+    document.getElementById('stripBillingNote').textContent='10 دراهم لليوم. يصبح الدفع عبر Stripe متاحًا بعد اعتماد الطلب، وتبدأ مدة الإعلان بعد تأكيد الدفعة.';
+    document.querySelector('#pay-btn .btn-text').textContent='إرسال طلب الإعلان للمراجعة';
+  }
   const {data:{user}}=await db.auth.getUser();
   if(user)void loadPendingStripAds(user.id);
+  if(user&&billingEnabled)void showStripBilling();
   if(user&&!workerId){
     const {data:office}=await db.from('offices').select('id,name,phone,whatsapp').eq('owner_id',user.id).eq('status','approved').limit(1).maybeSingle();
     if(office){
@@ -518,6 +561,10 @@ async function submitAd(){
     document.getElementById('success-screen').style.display='block';
     document.getElementById('step3-ind').classList.add('active');
     void loadPendingStripAds(user.id);
+    if(billingEnabled){
+      document.getElementById('stripSuccessMessage').textContent='تم إرسال طلبك للمراجعة. بعد اعتماده ستجد زر الدفع في متابعة إعلانات الشريط.';
+      await showStripBilling();
+    }
 
   } catch(e) {
     errEl.textContent = 'تعذر حفظ الطلب للمراجعة: '+(e.message||String(e))+' — لم يتم تحصيل أي مبلغ.';

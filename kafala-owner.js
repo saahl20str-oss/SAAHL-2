@@ -110,7 +110,7 @@
     el('formSuccess').classList.remove('show');
     message('kafalaFormTitle', editing ? 'تعديل الإعلان' : 'أضف عاملك للقائمة');
     message('kafalaFormSubtitle', editing ? 'تراجع الإدارة التعديلات قبل نشرها.' : 'أدخل بيانات العامل واختر مدة العرض. يُنشر الإعلان بعد موافقة الإدارة.');
-    message('kafala-pay-btn', editing ? 'إرسال التعديل للمراجعة' : 'إرسال الإعلان دون دفع');
+    message('kafala-pay-btn', editing ? 'إرسال التعديل للمراجعة' : transferBillingEnabled ? 'إرسال الإعلان للمراجعة' : 'إرسال الإعلان دون دفع');
     message('kafala-pay-msg', '');
   }
 
@@ -202,8 +202,41 @@
     return values;
   }
 
+  let transferBillingEnabled=false;
+  SaahlBilling.enabled(_db).then(enabled=>{
+    transferBillingEnabled=enabled;
+    if(enabled){
+      message('transferBillingNote','يُثبّت السعر عند الإرسال. بعد اعتماد الطلب يظهر زر الدفع في «إدارة إعلاني». تبدأ المدة بعد تأكيد الدفعة.');
+      if(!editingKafala)message('kafala-pay-btn','إرسال الإعلان للمراجعة');
+      if(owner?.data)void showTransferBilling(owner);
+    }
+  });
+
+  async function showTransferBilling(session){
+    const pay=el('transferBillingCheckout');
+    const status=el('transferBillingStatus');
+    pay.hidden=true;
+    status.hidden=true;
+    if(!transferBillingEnabled||session.data.active||session.data.expired||session.data.status==='rejected')return;
+    const args={kind:'transfer',number:session.number,pin:session.pin};
+    try{
+      const result=await SaahlBilling.call(_db,{...args,action:'status'});
+      if(owner!==session||!result.canCheckout||result.paid)return;
+      status.hidden=false;
+      status.textContent='تمت الموافقة. إجمالي الإعلان '+result.amount/100+' درهمًا.';
+      pay.hidden=false;
+      pay.disabled=false;
+      pay.onclick=async()=>{
+        pay.disabled=true;
+        try{await SaahlBilling.redirect(_db,{...args,action:'checkout'});}
+        catch(error){if(owner===session){status.textContent=error.message;pay.disabled=false;}}
+      };
+    }catch{ /* Older ads keep the normal management view. */ }
+  }
+
   function showOwner(data, note = '') {
     owner.data = data;
+    void showTransferBilling(owner);
     el('ownerLogin').hidden = true;
     el('ownerPanel').hidden = false;
     el('ownerChangeForm').hidden = true;
