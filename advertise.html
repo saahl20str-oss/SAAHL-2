@@ -235,7 +235,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   <div class="hero-badges">
     <div class="hero-badge">✦ يُنشر بعد اعتماد الإدارة</div>
     <div class="hero-badge">👁️ شريط علوي بارز</div>
-    <div class="hero-badge">إعلان تجريبي دون تحصيل</div>
+    <div class="hero-badge">10 دراهم لليوم عند تفعيل الدفع</div>
   </div>
 </div>
 
@@ -330,6 +330,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
         </div>
       </div>
 
+      <div class="form-group"><label for="stripDuration">عدد الأيام</label><input id="stripDuration" type="number" min="1" max="90" step="1" value="3" inputmode="numeric"></div>
       <div class="summary-box" style="margin-top:16px">
         <div class="summary-row">
           <span class="summary-label">مدة الإعلان</span>
@@ -337,7 +338,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
         </div>
         <div class="summary-row">
           <span class="summary-label">الرسوم</span>
-          <span class="summary-value">دون تحصيل</span>
+          <span class="summary-value" id="price-preview">30 درهمًا عند تفعيل الدفع</span>
         </div>
       </div>
 
@@ -358,6 +359,11 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
   </div><!-- /form-screen -->
 
+  <section id="pendingStripAds" class="card" hidden aria-labelledby="pendingStripTitle">
+    <h2 id="pendingStripTitle">إعلانات الشريط قيد المراجعة</h2>
+    <p id="pendingStripStatus" role="status"></p>
+    <div id="pendingStripList"></div>
+  </section>
   <!-- SUCCESS SCREEN -->
   <div id="success-screen">
     <div class="success-icon">🎉</div>
@@ -379,11 +385,69 @@ const db = createClient(SUPA_URL, SUPA_KEY);
 let selectedDays = 3;
 let selectedWorker=null,selectedOffice=null;
 
+function updateStripDuration(days){
+  const valid=Number.isInteger(days)&&days>=1&&days<=90;
+  document.getElementById('sum-days').textContent=valid?days+' يوم':'—';
+  document.getElementById('price-preview').textContent=valid?days*10+' درهمًا عند تفعيل الدفع':'—';
+}
+
+document.getElementById('stripDuration').addEventListener('input',event=>{
+  selectedDays=event.target.valueAsNumber;
+  document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('selected'));
+  updateStripDuration(selectedDays);
+});
+
+async function loadPendingStripAds(ownerId){
+  const box=document.getElementById('pendingStripAds');
+  const list=document.getElementById('pendingStripList');
+  const status=document.getElementById('pendingStripStatus');
+  const {data,error}=await db.from('strip_ads').select('id,ad_topic,days')
+    .eq('owner_id',ownerId).eq('placement','strip').eq('advertiser_type','office')
+    .eq('status','pending').is('archived_with_office',null).is('payment_intent_id',null)
+    .order('created_at',{ascending:false}).limit(50);
+  if(error){box.hidden=false;status.textContent='تعذّر تحميل إعلاناتك قيد المراجعة.';return;}
+  list.replaceChildren();
+  box.hidden=!data.length;
+  for(const ad of data){
+    const form=document.createElement('form');
+    form.className='form-group';
+    const title=document.createElement('p');
+    title.textContent=ad.ad_topic+' · '+ad.days+' يوم';
+    form.append(title);
+    if(ad.days<90){
+      const label=document.createElement('label');
+      label.textContent='المدة الجديدة بالأيام';
+      const field=document.createElement('input');
+      field.type='number';field.min=String(ad.days+1);field.max='90';field.step='1';field.required=true;
+      field.value=String(ad.days+1);
+      label.append(field);
+      const button=document.createElement('button');
+      button.type='submit';button.className='home-btn';button.textContent='زيادة المدة';
+      form.append(label,button);
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        button.disabled=true;
+        try{
+          const {data:updated,error}=await db.rpc('saahl2_extend_pending_strip_ad',{p_ad:ad.id,p_days:field.valueAsNumber});
+          await loadPendingStripAds(ownerId);
+          status.textContent=!error&&updated?'تم تحديث مدة الإعلان.':'تعذّر تعديل المدة. قد يكون الإعلان اعتُمد أو تغيّرت مدته.';
+          if (box.hidden) box.hidden=false;
+        }catch{
+          status.textContent='تعذّر الاتصال. حاول مرة أخرى.';
+          button.disabled=false;
+        }
+      };
+    }
+    list.append(form);
+  }
+}
+
 function selectDays(days, el){
   selectedDays = days;
   document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('selected'));
   el.classList.add('selected');
-  document.getElementById('sum-days').textContent = days + (days===1?' يوم':' أيام');
+  document.getElementById('stripDuration').value=String(days);
+  updateStripDuration(days);
 }
 
 // Check for success redirect from Stripe
@@ -391,6 +455,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
   const params = new URLSearchParams(window.location.search);
   const workerId=params.get('worker'), officeId=params.get('office');
   const {data:{user}}=await db.auth.getUser();
+  if(user)void loadPendingStripAds(user.id);
   if(user&&!workerId){
     const {data:office}=await db.from('offices').select('id,name,phone,whatsapp').eq('owner_id',user.id).eq('status','approved').limit(1).maybeSingle();
     if(office){
@@ -416,6 +481,7 @@ async function submitAd(){
   if(!document.getElementById('advertisingConsent').checked){errEl.textContent='وافق على سياسة الإعلان والخصوصية قبل الإرسال.';return;}
   const {data:{user}}=await db.auth.getUser();
   if(!user||!selectedOffice){errEl.textContent='سجّل الدخول بحساب مكتب معتمد لإرسال الإعلان. إعلانات نقل الكفالة تُقدّم في صفحتها المخصصة.';return;}
+  if(!Number.isInteger(selectedDays)||selectedDays<1||selectedDays>90){errEl.textContent='اختر مدة من يوم واحد إلى 90 يومًا.';return;}
   if(!name){ errEl.textContent='أدخل اسم المعلن'; return; }
   if(!phone){ errEl.textContent='أدخل رقم الهاتف'; return; }
   if(!topic){ errEl.textContent='أدخل عنوان الإعلان'; return; }
@@ -451,6 +517,7 @@ async function submitAd(){
     document.getElementById('form-screen').style.display='none';
     document.getElementById('success-screen').style.display='block';
     document.getElementById('step3-ind').classList.add('active');
+    void loadPendingStripAds(user.id);
 
   } catch(e) {
     errEl.textContent = 'تعذر حفظ الطلب للمراجعة: '+(e.message||String(e))+' — لم يتم تحصيل أي مبلغ.';
