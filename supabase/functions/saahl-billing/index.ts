@@ -159,7 +159,7 @@ Deno.serve(async request => {
     const { action, kind, id, number, pin } = payload;
     if (!['office', 'strip', 'transfer'].includes(kind) ||
         !['status', 'checkout', 'portal', 'strip-list', 'strip-extend'].includes(action)) return response({ error: 'invalid' }, 400);
-    const user = kind === 'transfer' ? null : await getUser(request);
+    const user = await getUser(request);
     if (kind !== 'transfer' && !user) return response({ error: 'unauthorized' }, 401);
     if (action === 'strip-list') {
       if (kind !== 'strip') return response({ error: 'invalid' }, 400);

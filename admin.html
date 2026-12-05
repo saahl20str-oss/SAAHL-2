@@ -308,6 +308,8 @@ body.dark .office-card{background:color-mix(in srgb,var(--office-accent) 16%,var
 #kfOfferList{display:grid;gap:8px;margin-top:12px}
 .kf-offer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;border:1px solid var(--border,#e5d9c3);border-radius:8px}
 .kf-offer-row span{flex:1 1 230px;overflow-wrap:anywhere}
+.kf-offer-expiry{padding:12px 14px;margin:0 0 12px;border:1px solid var(--admin-review-border,#d7ae5c);border-radius:10px;background:var(--bl,#f4f0e8)}
+.kf-offer-expiry p{margin:0 0 8px;font-weight:700}
 </style>
 
 <!-- Mobile-first enhancement; isolated from existing application logic -->
@@ -435,6 +437,10 @@ body.dark{--admin-gold-ink:#ffe0a0;--admin-gold-wash:#3d2d18;--admin-review:#2d2
 
   <div class="ct">
     <div id="pg-overview" class="pg active">
+      <aside id="kfOfferExpiry" class="kf-offer-expiry" hidden>
+        <p id="kfOfferExpiryMessage" role="status"></p>
+        <button type="button" class="btn btn-o btn-s" id="kfOfferExpiryLink">إدارة عروض نقل الكفالة</button>
+      </aside>
       <header class="admin-overview">
         <div><h1 class="pt">نظرة عامة</h1><p>تابع طلبات المراجعة وإدارة المنصة.</p></div>
         <button type="button" class="admin-review-link" onclick="navTo('ads')">
@@ -1149,6 +1155,9 @@ const kafalaOfferMessage=document.getElementById('kfOfferMessage');
 const kafalaOfferList=document.getElementById('kfOfferList');
 const kafalaOfferCancelEdit=document.getElementById('kfOfferCancelEdit');
 const kafalaOfferSave=document.getElementById('kfOfferSave');
+const kafalaOfferExpiry=document.getElementById('kfOfferExpiry');
+const kafalaOfferExpiryMessage=document.getElementById('kfOfferExpiryMessage');
+document.getElementById('kfOfferExpiryLink').addEventListener('click',()=>navTo('kafala'));
 const dubaiDateTime=new Intl.DateTimeFormat('en-CA',{
  timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
 });
@@ -1170,10 +1179,23 @@ function resetKafalaOfferForm(){
 async function loadKafalaOffers(){
  const {data,error}=await db.from('saahl2_kafala_offers').select('*').order('starts_at',{ascending:false});
  kafalaOfferList.replaceChildren();
+ kafalaOfferExpiry.hidden=true;
  if(error){kafalaOfferList.textContent='تعذّر تحميل العروض.';return;}
  if(!data.length){kafalaOfferList.textContent='لا توجد عروض مجدولة.';return;}
+ const now=Date.now();
+ const day=24*60*60*1000;
+ const expiring=data
+  .filter(offer=>offer.enabled&&Date.parse(offer.starts_at)<=now
+    &&Date.parse(offer.ends_at)>now&&Date.parse(offer.ends_at)-now<=7*day)
+  .sort((first,second)=>Date.parse(first.ends_at)-Date.parse(second.ends_at));
+ if(expiring.length){
+  kafalaOfferExpiryMessage.textContent=expiring.map(offer=>{
+   const days=Math.ceil((Date.parse(offer.ends_at)-now)/day);
+   return 'ينتهي عرض «'+offer.title+'» خلال '+days+' يوم. موعد النهاية '+dubaiDateTime.format(new Date(offer.ends_at))+' بتوقيت الإمارات.';
+  }).join(' ');
+  kafalaOfferExpiry.hidden=false;
+ }
  for(const offer of data){
-  const now=Date.now();
   const upcoming=Date.parse(offer.starts_at)>now;
   const ended=Date.parse(offer.ends_at)<=now;
   const status=!offer.enabled?'موقوف':ended?'منتهٍ':upcoming?'مجدول':'نشط';
@@ -1193,7 +1215,7 @@ async function loadKafalaOffers(){
    row.append(button);
   }
   if(offer.enabled&&!ended){
-   action('تعديل العرض',()=>{
+   action('تعديل أو تمديد',()=>{
     editedKafalaOffer=offer.id;
     const fields=kafalaOfferForm.elements;
     fields.namedItem('title').value=offer.title;
