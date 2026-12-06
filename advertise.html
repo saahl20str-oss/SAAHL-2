@@ -189,6 +189,14 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 #success-screen h2{color:#8d6b20}
 .home-btn{background:#c9a84c;color:#171717;font-family:inherit;font-weight:800}
 @media(max-width:600px){.topbar{height:66px;padding:0 14px}.brand-name{font-size:19px}.hero{padding:36px 16px 55px}.hero p{font-size:14px}.hero-badge{font-size:11px;padding:6px 10px}.main{padding:0 12px}.steps{gap:3px}.step{font-size:11px}.step-line{width:17px}.card{padding:19px}.card-title{font-size:18px}}
+.account-actions{display:flex;gap:8px;flex-wrap:wrap}
+.main .card{padding:clamp(16px,4vw,28px)}
+.main .card h2{margin:0 0 12px;font-size:1.05rem}
+.banner-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#171b29;color:#fff;border:1px solid #bca05b;border-radius:12px}
+.banner-preview div{min-width:0;overflow-wrap:anywhere}
+.banner-preview small{display:block;margin-top:3px;color:#e0c678}
+.banner-preview span{color:#f7dfa1;border:1px solid #ab8d4a;border-radius:8px;padding:5px 8px;white-space:nowrap;font-size:.8rem}
+@media(max-width:520px){.main .form-row{grid-template-columns:1fr}}
 </style>
 
 <!-- Mobile-first enhancement; isolated from existing application logic -->
@@ -231,7 +239,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
 <div class="hero">
   <h1>أعلن في ساهل+</h1>
-  <p>اعرض خدماتك وإعلاناتك في مساحة مميزة تصل إلى زوار ساهل+</p>
+  <p>اعرض خدمات شركتك أو مكتبك في الشريط العلوي لساهل+</p>
   <div class="hero-badges">
     <div class="hero-badge">✦ يُنشر بعد اعتماد الإدارة</div>
     <div class="hero-badge">👁️ شريط علوي بارز</div>
@@ -241,24 +249,21 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
 <div class="main">
 
-  <!-- STEPS -->
-  <div class="steps">
-    <div class="step active" id="step1-ind">
-      <div class="step-num">1</div>
-      <span>بيانات الإعلان</span>
-    </div>
-    <div class="step-line" id="line1"></div>
-    <div class="step" id="step2-ind">
-      <div class="step-num">2</div>
-      <span>المدة والمراجعة</span>
-    </div>
-    <div class="step-line" id="line2"></div>
-    <div class="step" id="step3-ind">
-      <div class="step-num">3</div>
-      <span>تأكيد</span>
-    </div>
-  </div>
-
+  <section id="advertiserAccount" class="card" hidden>
+    <h2>حساب المعلن</h2>
+    <p>سجّل الدخول أو أنشئ حسابًا لمتابعة إعلاناتك.</p>
+    <form id="advertiserLogin">
+      <div class="form-row">
+        <div class="form-group"><label for="ad-email">البريد الإلكتروني</label><input id="ad-email" type="email" autocomplete="email" required></div>
+        <div class="form-group"><label for="ad-password">كلمة المرور</label><input id="ad-password" type="password" autocomplete="current-password" required></div>
+      </div>
+      <div class="account-actions">
+        <button type="submit" class="home-btn">تسجيل الدخول</button>
+        <button type="submit" class="home-btn" value="register">إنشاء حساب</button>
+      </div>
+      <p id="advertiserAccountStatus" role="status"></p>
+    </form>
+  </section>
   <!-- FORM SCREEN -->
   <div id="form-screen">
 
@@ -267,13 +272,15 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
       <div class="card-title"><span>👤</span> بيانات المعلن</div><div id="worker-source" style="display:none;padding:15px;margin:12px 0;border:1px solid #d7b86c;border-radius:12px;background:#fff9eb"></div>
       <div class="form-row">
         <div class="form-group">
-          <label>اسم المعلن <span class="required">*</span></label>
-          <input type="text" id="f-name" placeholder="مكتب الخليج / خالد المنصوري">
+          <label for="f-name">اسم المعلن <span class="required">*</span></label>
+          <input type="text" id="f-name" maxlength="80" placeholder="اسم الشركة أو المكتب">
         </div>
         <div class="form-group">
-          <label>نوع المعلن <span class="required">*</span></label>
+          <label for="f-type">نوع المعلن <span class="required">*</span></label>
           <select id="f-type">
-            <option value="office">مكتب استقدام</option>
+            <option value="company">شركة</option>
+            <option value="business_office">مكتب أو مؤسسة</option>
+            <option value="office">مكتب استقدام معتمد</option>
 
 
           </select>
@@ -281,12 +288,12 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>هاتف المكتب المسجل <span class="required">*</span></label>
-          <input type="tel" id="f-phone" placeholder="يُجلب من حساب المكتب" readonly>
+          <label for="f-phone">رقم هاتف المعلن <span class="required">*</span></label>
+          <input type="tel" id="f-phone" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050 123 4567">
         </div>
         <div class="form-group">
-          <label>واتساب</label>
-          <input type="tel" id="f-whatsapp" placeholder="يُجلب من حساب المكتب" readonly>
+          <label for="f-whatsapp">واتساب (اختياري)</label>
+          <input type="tel" id="f-whatsapp" inputmode="tel" dir="ltr" placeholder="+971 50 123 4567">
         </div>
       </div>
     </div>
@@ -295,14 +302,22 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
     <div class="card">
       <div class="card-title"><span>📢</span> تفاصيل الإعلان</div>
       <div class="form-group">
-        <label>عنوان الإعلان <span class="required">*</span></label>
-        <input type="text" id="f-topic" placeholder="مثال: مكتب الخليج — عاملات فلبينيات بخبرة">
+        <label for="f-topic">عنوان الإعلان <span class="required">*</span></label>
+        <input type="text" id="f-topic" maxlength="90" placeholder="مثال: خدمات التنظيف للمنازل والمكاتب">
       </div>
       <div class="form-group">
-        <label>تفاصيل الإعلان <span class="required">*</span></label>
-        <textarea id="f-details" placeholder="اكتب تفاصيل عرضك هنا — الجنسيات المتاحة، الخبرة، طريقة التواصل..."></textarea>
+        <label for="f-details">تفاصيل الإعلان <span class="required">*</span></label>
+        <textarea id="f-details" maxlength="650" placeholder="صف الخدمة أو العرض بوضوح"></textarea>
       </div>
     </div>
+
+    <section class="card" aria-labelledby="bannerPreviewTitle">
+      <h2 id="bannerPreviewTitle">معاينة الشريط العلوي</h2>
+      <div class="banner-preview">
+        <div><strong id="bannerPreviewTopic">عنوان إعلانك</strong><small id="bannerPreviewName">اسم المعلن · شركة</small></div>
+        <span>عرض التفاصيل</span>
+      </div>
+    </section>
 
     <!-- المدة -->
     <div class="card">
@@ -343,7 +358,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
       </div>
 
       <div class="note" id="stripBillingNote">
-        أرسل إعلانك للمراجعة، واستكمل الدفع بعد الاعتماد ليتم نشره.
+        تابع حالة إعلانك من هذه الصفحة. يظهر إعلانك في الشريط بعد اعتماده وتأكيد الدفع.
       </div>
 
       <label style="display:flex;gap:8px;margin-block:12px">
@@ -353,7 +368,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
       <button class="pay-btn" id="pay-btn" onclick="submitAd()">
         <div class="spinner"></div>
-        <span class="btn-text">إرسال طلب الإعلان للمراجعة</span>
+        <span class="btn-text">إرسال الإعلان للمراجعة</span>
       </button>
     </div>
 
@@ -373,7 +388,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   <div id="success-screen">
     <div class="success-icon">🎉</div>
     <h2>تم استلام إعلانك!</h2>
-    <p id="stripSuccessMessage">تم استلام طلبك. بعد اعتماده، استكمل الدفع عبر Stripe ليتم نشره.<br>شكرًا لثقتك في ساهل+.</p>
+    <p id="stripSuccessMessage">تم إرسال إعلانك للمراجعة. تابع حالة المراجعة والدفع من قسم «متابعة إعلانات الشريط».</p>
     <a href="index.html" class="home-btn">العودة للرئيسية</a>
   </div>
 
@@ -391,20 +406,26 @@ const db = createClient(SUPA_URL, SUPA_KEY);
 let selectedDays = 3;
 let billingEnabled=false;
 
-async function showStripBilling(){
+async function showStripBilling(ownerId){
   const section=document.getElementById('stripBilling');
   const note=document.getElementById('stripBillingMessage');
   const list=document.getElementById('stripBillingList');
   section.hidden=false;
   try{
-    const ads=await SaahlBilling.call(db,{kind:'strip',action:'strip-list'});
+    const {data:ads,error}=await db.from('strip_ads').select('id,ad_topic,amount,status')
+      .eq('owner_id',ownerId).eq('placement','strip').is('archived_with_office',null)
+      .neq('status','pending').order('created_at',{ascending:false}).limit(50);
+    if(error)throw error;
     list.replaceChildren();
-    note.textContent=ads.some(ad=>ad.status==='awaiting_payment')?'تتوفر أدناه الإعلانات المعتمدة الجاهزة للدفع.':'تظهر الإعلانات هنا بعد انتهاء مراجعتها.';
-    for(const ad of ads.filter(item=>item.status!=='pending')){
+    note.textContent=ads.length?'':'تظهر نتيجة المراجعة هنا.';
+    if(!billingEnabled&&ads.some(ad=>ad.status==='awaiting_payment')){
+      note.textContent='اعتُمد الإعلان. سيتاح الدفع عند فتحه لحسابك.';
+    }
+    for(const ad of ads){
       const row=document.createElement('p');
-      row.textContent=ad.ad_topic+' · '+ad.amount/100+' درهمًا · '+
+      row.textContent=ad.ad_topic+' · '+ad.amount+' درهمًا · '+
         ({pending:'قيد المراجعة',awaiting_payment:'بانتظار الدفع',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'}[ad.status]||ad.status);
-      if(ad.status==='awaiting_payment'){
+      if(billingEnabled&&ad.status==='awaiting_payment'){
         const pay=document.createElement('button');
         pay.type='button';pay.className='home-btn';pay.textContent='ادفع عبر Stripe';
         pay.onclick=async()=>{
@@ -438,7 +459,7 @@ async function loadPendingStripAds(ownerId){
   const list=document.getElementById('pendingStripList');
   const status=document.getElementById('pendingStripStatus');
   const {data,error}=await db.from('strip_ads').select('id,ad_topic,days')
-    .eq('owner_id',ownerId).eq('placement','strip').eq('advertiser_type','office')
+    .eq('owner_id',ownerId).eq('placement','strip')
     .eq('status','pending').is('archived_with_office',null).is('payment_intent_id',null)
     .order('created_at',{ascending:false}).limit(50);
   if(error){box.hidden=false;status.textContent='تعذّر تحميل إعلاناتك قيد المراجعة.';return;}
@@ -486,36 +507,84 @@ function selectDays(days, el){
   updateStripDuration(days);
 }
 
-// Check for success redirect from Stripe
-window.addEventListener('DOMContentLoaded', async ()=>{
-  const params = new URLSearchParams(window.location.search);
-  const workerId=params.get('worker'), officeId=params.get('office');
-  billingEnabled=await SaahlBilling.enabled(db);
-  if(billingEnabled){
-    updateStripDuration(selectedDays);
-    document.getElementById('stripBillingNote').textContent='أرسل إعلانك للمراجعة، واستكمل الدفع بعد الاعتماد ليتم نشره.';
-    document.querySelector('#pay-btn .btn-text').textContent='إرسال طلب الإعلان للمراجعة';
-  }
-  const {data:{user}}=await db.auth.getUser();
-  if(user)void loadPendingStripAds(user.id);
-  if(user&&billingEnabled)void showStripBilling();
-  if(user&&!workerId){
-    const {data:office}=await db.from('offices').select('id,name,phone,whatsapp').eq('owner_id',user.id).eq('status','approved').limit(1).maybeSingle();
-    if(office){
-      selectedOffice=office;
-      document.getElementById('f-name').value=office.name;
-      document.getElementById('f-phone').value=office.phone||'';
-      document.getElementById('f-whatsapp').value=office.whatsapp||office.phone||'';
+const field = id => document.getElementById(id);
+const linkedWorkerRequested = new URLSearchParams(location.search).has('worker');
+const advertiserType = field('f-type');
+function normalizeBannerPhone(value){
+  const digits=value.replace(/[٠-٩۰-۹]/g,char=>String(char.charCodeAt(0)-(char.charCodeAt(0)<1776?1632:1776)))
+    .trim().replace(/[\s().-]/g,'');
+  let number=digits;
+  if(/^00/.test(number))number='+'+number.slice(2);
+  else if(/^971[2-9]\d{7,8}$/.test(number))number='+'+number;
+  else if(/^0(?:5\d{8}|[2-4679]\d{7})$/.test(number))number='+971'+number.slice(1);
+  return /^\+[1-9]\d{7,14}$/.test(number)?number:null;
+}
+function updateBannerPreview(){
+  field('bannerPreviewTopic').textContent=field('f-topic').value.trim()||'عنوان إعلانك';
+  field('bannerPreviewName').textContent=(field('f-name').value.trim()||'اسم المعلن')+' · '+advertiserType.selectedOptions[0].textContent;
+}
+for(const id of ['f-topic','f-name','f-type'])field(id).addEventListener('input',updateBannerPreview);
+field('advertiserLogin').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const status=field('advertiserAccountStatus');
+  const credentials={email:field('ad-email').value.trim(),password:field('ad-password').value};
+  const buttons=event.currentTarget.querySelectorAll('button');
+  buttons.forEach(button=>button.disabled=true);
+  try{
+    const register=event.submitter?.value==='register';
+    const result=register
+      ? await db.auth.signUp({...credentials,options:{emailRedirectTo:location.href}})
+      : await db.auth.signInWithPassword(credentials);
+    if(result.error)throw result.error;
+    field('ad-password').value='';
+    if(result.data.session){
+      field('advertiserAccount').hidden=true;
+      await prepareAdvertiser(result.data.session.user);
+    }else{
+      status.textContent='افتح رسالة التأكيد في بريدك لتفعيل الحساب ثم عد إلى هذه الصفحة.';
     }
+  }catch{
+    status.textContent='تعذّر تسجيل الدخول أو إنشاء الحساب. تحقق من بياناتك، أو أكّد بريدك إذا كان الحساب جديدًا.';
+  }finally{
+    buttons.forEach(button=>button.disabled=false);
   }
-  if(workerId&&officeId){try{const [wr,of]=await Promise.all([db.from('workers').select('id,office_id,display_name,worker_number,nationality,age,experience_years,photo_url,status').eq('id',workerId).eq('office_id',officeId).single(),db.from('offices').select('id,name,phone,whatsapp,emirate,status').eq('id',officeId).single()]);if(wr.error||of.error||!wr.data||!of.data)throw new Error('تعذر قراءة بيانات العاملة أو المكتب');selectedWorker=wr.data;selectedOffice=of.data;document.getElementById('f-name').value=of.data.name||'';document.getElementById('f-type').value='office';document.getElementById('f-phone').value=of.data.phone||'';document.getElementById('f-whatsapp').value=of.data.whatsapp||of.data.phone||'';document.getElementById('f-topic').value='عاملة متاحة: '+(wr.data.display_name||wr.data.worker_number||'');document.getElementById('f-details').value='المكتب: '+of.data.name+' | الإمارة: '+(of.data.emirate||'غير محددة')+' | العاملة: '+(wr.data.display_name||'')+' | الرقم: '+(wr.data.worker_number||'')+' | الجنسية: '+(wr.data.nationality||'')+' | العمر: '+(wr.data.age||'')+' | الخبرة: '+(wr.data.experience_years||0)+' سنوات';const box=document.getElementById('worker-source');box.style.display='flex';box.style.alignItems='center';box.style.gap='16px';box.replaceChildren();if(wr.data.photo_url&&/^https:\/\//.test(wr.data.photo_url)){const im=document.createElement('img');im.src=wr.data.photo_url;im.alt='صورة العاملة';im.style.cssText='width:90px;height:90px;object-fit:cover;border-radius:10px';box.append(im)}const label=document.createElement('div');label.textContent='إعلان عاملة من مكتب '+of.data.name+' — '+(wr.data.display_name||wr.data.worker_number)+' (رقم '+(wr.data.worker_number||'—')+')';box.append(label)}catch(e){document.getElementById('err-msg').textContent='تعذر تحميل العاملة المختارة: '+e.message}}
+});
+
+async function prepareAdvertiser(user){
+  const params=new URLSearchParams(location.search);
+  const workerId=params.get('worker'),officeId=params.get('office');
+  billingEnabled=await SaahlBilling.enabled(db);
+  void loadPendingStripAds(user.id);
+  void showStripBilling(user.id);
+  if(!linkedWorkerRequested){
+    const {data:office}=await db.from('offices').select('id,name,phone,whatsapp').eq('owner_id',user.id).eq('status','approved').limit(1).maybeSingle();
+    selectedOffice=office;
+    updateBannerPreview();
+    return;
+  }
+  if(!officeId||!workerId)return;
+
+  if(workerId&&officeId){try{const [wr,of]=await Promise.all([db.from('workers').select('id,office_id,display_name,worker_number,nationality,age,experience_years,photo_url,status').eq('id',workerId).eq('office_id',officeId).single(),db.from('offices').select('id,name,phone,whatsapp,emirate,status').eq('id',officeId).eq('owner_id',user.id).eq('status','approved').single()]);if(wr.error||of.error||!wr.data||!of.data)throw new Error('تعذر قراءة بيانات العاملة أو المكتب');selectedWorker=wr.data;selectedOffice=of.data;document.getElementById('f-name').value=of.data.name||'';document.getElementById('f-type').value='office';document.getElementById('f-phone').value=of.data.phone||'';document.getElementById('f-whatsapp').value=of.data.whatsapp||of.data.phone||'';document.getElementById('f-topic').value='عاملة متاحة: '+(wr.data.display_name||wr.data.worker_number||'');document.getElementById('f-details').value='المكتب: '+of.data.name+' | الإمارة: '+(of.data.emirate||'غير محددة')+' | العاملة: '+(wr.data.display_name||'')+' | الرقم: '+(wr.data.worker_number||'')+' | الجنسية: '+(wr.data.nationality||'')+' | العمر: '+(wr.data.age||'')+' | الخبرة: '+(wr.data.experience_years||0)+' سنوات';const box=document.getElementById('worker-source');box.style.display='flex';box.style.alignItems='center';box.style.gap='16px';box.replaceChildren();if(wr.data.photo_url&&/^https:\/\//.test(wr.data.photo_url)){const im=document.createElement('img');im.src=wr.data.photo_url;im.alt='صورة العاملة';im.style.cssText='width:90px;height:90px;object-fit:cover;border-radius:10px';box.append(im)}const label=document.createElement('div');label.textContent='إعلان عاملة من مكتب '+of.data.name+' — '+(wr.data.display_name||wr.data.worker_number)+' (رقم '+(wr.data.worker_number||'—')+')';box.append(label)}catch(e){document.getElementById('err-msg').textContent='تعذر تحميل العاملة المختارة: '+e.message}}
+  if(selectedWorker){
+    for(const id of ['f-name','f-phone','f-whatsapp'])field(id).readOnly=true;
+    advertiserType.disabled=true;
+  }
+  updateBannerPreview();
+}
+
+window.addEventListener('DOMContentLoaded',async ()=>{
+  const {data:{user}}=await db.auth.getUser();
+  field('advertiserAccount').hidden=Boolean(user);
+  if(user)await prepareAdvertiser(user);
 });
 
 async function submitAd(){
   const name    = document.getElementById('f-name').value.trim();
   const type    = document.getElementById('f-type').value;
-  const phone   = document.getElementById('f-phone').value.trim();
-  const whatsapp= document.getElementById('f-whatsapp').value.trim();
+  const phoneInput = field('f-phone').value.trim();
+  const whatsappInput = field('f-whatsapp').value.trim();
+  const phone = selectedWorker ? phoneInput : normalizeBannerPhone(phoneInput);
+  const whatsapp = selectedWorker ? whatsappInput : normalizeBannerPhone(whatsappInput);
   const topic   = document.getElementById('f-topic').value.trim();
   const details = document.getElementById('f-details').value.trim();
   const errEl   = document.getElementById('err-msg');
@@ -523,21 +592,28 @@ async function submitAd(){
 
   if(!document.getElementById('advertisingConsent').checked){errEl.textContent='وافق على سياسة الإعلان والخصوصية قبل الإرسال.';return;}
   const {data:{user}}=await db.auth.getUser();
-  if(!user||!selectedOffice){errEl.textContent='سجّل الدخول بحساب مكتب معتمد لإرسال الإعلان. إعلانات نقل الكفالة تُقدّم في صفحتها المخصصة.';return;}
+  if(!user){
+    errEl.textContent='سجّل الدخول أو أنشئ حساب معلن من أعلى الصفحة.';
+    field('advertiserAccount').scrollIntoView({block:'start'});
+    field('ad-email').focus();
+    return;
+  }
+  if(linkedWorkerRequested&&!selectedWorker){errEl.textContent='افتح إعلان العاملة من حساب مكتبها المعتمد.';return;}
+  if(type==='office'&&!selectedOffice){errEl.textContent='يتطلب هذا النوع حساب مكتب استقدام معتمدًا.';return;}
   if(!Number.isInteger(selectedDays)||selectedDays<1||selectedDays>90){errEl.textContent='اختر مدة من يوم واحد إلى 90 يومًا.';return;}
-  if(!name){ errEl.textContent='أدخل اسم المعلن'; return; }
-  if(!phone){ errEl.textContent='أدخل رقم الهاتف'; return; }
-  if(!topic){ errEl.textContent='أدخل عنوان الإعلان'; return; }
-  if(!details){ errEl.textContent='أدخل تفاصيل الإعلان'; return; }
+  if(name.length<2){ errEl.textContent='أدخل اسم المعلن'; return; }
+  if(!phone){errEl.textContent='أدخل رقم هاتف صحيحًا، مثل 050 123 4567 أو رقم دولي مع رمز الدولة.';field('f-phone').focus();return;}
+  if(whatsappInput&&!whatsapp){errEl.textContent='أدخل رقم واتساب صحيحًا أو اترك الخانة فارغة.';field('f-whatsapp').focus();return;}
+  if(topic.length<2){ errEl.textContent='أدخل عنوان الإعلان'; return; }
+  if(details.length<2){ errEl.textContent='أدخل تفاصيل الإعلان'; return; }
 
-  if(selectedWorker&&selectedOffice){const {data:auth}=await db.auth.getUser();if(!auth?.user){errEl.textContent='يجب تسجيل الدخول إلى حساب المكتب قبل إرسال إعلان العاملة إلى الشريط العلوي.';return}const {data:owned,error:ownErr}=await db.from('offices').select('id').eq('id',selectedOffice.id).eq('owner_id',auth.user.id).single();if(ownErr||!owned){errEl.textContent='لا يمكنك إرسال عاملة تابعة لمكتب آخر.';return}}
   const btn = document.getElementById('pay-btn');
   btn.classList.add('loading');
   btn.disabled = true;
 
   try {
     // Save ad to Supabase first (pending)
-    const {data:ad, error:insertErr} = await db.from('strip_ads').insert({
+    const {error:insertErr} = await db.from('strip_ads').insert({
       owner_id: user.id,
       advertiser_name: name,
       advertiser_type: type,
@@ -550,24 +626,19 @@ async function submitAd(){
       status: 'pending',
       placement: 'strip',
       worker_id: selectedWorker?.id || null,
-      office_id: selectedOffice.id,
+      office_id: type==='office' ? selectedOffice.id : null,
       worker_photo_url: selectedWorker?.photo_url || null
     });
 
     if(insertErr) throw insertErr;
 
-    // Review and payment are separate. Unpaid ads remain unpublished in the database.
     document.getElementById('form-screen').style.display='none';
     document.getElementById('success-screen').style.display='block';
-    document.getElementById('step3-ind').classList.add('active');
     void loadPendingStripAds(user.id);
-    if(billingEnabled){
-      document.getElementById('stripSuccessMessage').textContent='تم استلام طلبك. بعد اعتماده ستجد زر الدفع في متابعة إعلانات الشريط، ولن يُنشر قبل تأكيد الدفعة.';
-      await showStripBilling();
-    }
+    await showStripBilling(user.id);
 
   } catch(e) {
-    errEl.textContent = 'تعذر حفظ الطلب: '+(e.message||String(e))';
+    errEl.textContent = 'تعذر حفظ الطلب للمراجعة: '+(e.message||String(e));
     btn.classList.remove('loading');
     btn.disabled = false;
   }
@@ -576,3 +647,4 @@ async function submitAd(){
 
 </body>
 </html>
+

@@ -871,7 +871,7 @@ body{padding-top:calc(var(--nav-height) + var(--strip-height))}
     <p class="saahl-ad-placeholder">روّج لخدمات مكتبك</p>
    </div>
   </div>
-  <a class="saahl-ad-cta" href="advertise.html">أعلن هنا</a>
+  <a class="saahl-ad-cta" href="advertise.html">أعلن عن شركتك أو مكتبك</a>
  </div>
 </section>
 <dialog id="adDetailOverlay" aria-labelledby="saahl-ad-dialog-title">
@@ -886,7 +886,10 @@ body{padding-top:calc(var(--nav-height) + var(--strip-height))}
 const STRIP_SUPABASE_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const STRIP_ANON_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
 function saahlWhatsAppNumber(value){let n=String(value||'').replace(/[^0-9]/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.startsWith('0')&&n.length===10)n='971'+n.slice(1);else if(n.length===9&&n.startsWith('5'))n='971'+n;return /^9715[0-9]{8}$/.test(n)?n:null;}
-function saahlAdWhatsApp(ad){const number=saahlWhatsAppNumber(ad.whatsapp)||saahlWhatsAppNumber(ad.phone);if(!number)return '';const ref='S2-'+String(ad.id||'').replace(/-/g,'').slice(0,8).toUpperCase();const msg=['السلام عليكم،','','أرغب في الاستفسار عن إعلان منشور في ساهل+.','','الإعلان: '+(ad.ad_topic||'إعلان'),'المعلن: '+(ad.advertiser_name||'غير محدد'),'رقم الإعلان: '+ref,'','تفاصيل الإعلان:',String(ad.ad_details||'').trim()||'لا توجد تفاصيل إضافية','','هل الإعلان متاح؟ وشكراً لكم.'].join('\n');return 'https://wa.me/'+number+'?text='+encodeURIComponent(msg)}
+function isBusinessBanner(ad){return ['company','business_office'].includes(ad.advertiser_type);}
+function saahlAdWhatsApp(ad){const number=isBusinessBanner(ad)
+ ? (/^\+[1-9]\d{7,14}$/.test(ad.whatsapp||'')?ad.whatsapp.slice(1):'')
+ : saahlWhatsAppNumber(ad.whatsapp)||saahlWhatsAppNumber(ad.phone);if(!number)return '';const ref='S2-'+String(ad.id||'').replace(/-/g,'').slice(0,8).toUpperCase();const msg=['السلام عليكم،','','أرغب في الاستفسار عن إعلان منشور في ساهل+.','','الإعلان: '+(ad.ad_topic||'إعلان'),'المعلن: '+(ad.advertiser_name||'غير محدد'),'رقم الإعلان: '+ref,'','تفاصيل الإعلان:',String(ad.ad_details||'').trim()||'لا توجد تفاصيل إضافية','','هل الإعلان متاح؟ وشكراً لكم.'].join('\n');return 'https://wa.me/'+number+'?text='+encodeURIComponent(msg)}
 function readSaahlAdDetails(ad){
  const values=Object.create(null), lines=[];
  for(const part of String(ad.ad_details||'').split(/\s+\|\s+/)){
@@ -913,6 +916,9 @@ function getSaahlAdCopy(ad){
  const {values,lines}=readSaahlAdDetails(ad);
  const type=saahlAdType(ad);
  const topic=String(ad.ad_topic||'').trim();
+ if(isBusinessBanner(ad)){
+  return {type,headline:topic||type,meta:[ad.advertiser_name,type],values:{},lines:[String(ad.ad_details||'').trim()],worker:null};
+ }
  const worker=topic.match(/^(?:عاملة متاحة|عامل متاح)\s*[:：]\s*(.*)$/);
  const office=values['المكتب'] || String(ad.advertiser_name||'').trim();
  const headline=worker && office ? 'مكتب '+office.replace(/^مكتب\s+/,'') : topic || type;
@@ -964,11 +970,14 @@ function openSaahlAd(ad){
    }
   }
  }catch{}
+ if(isBusinessBanner(ad)&&/^\+[1-9]\d{7,14}$/.test(ad.phone||''))addLink('tel:'+ad.phone,'اتصل بالمعلن');
  const whatsapp=saahlAdWhatsApp(ad);
  if(whatsapp)addLink(whatsapp,'تواصل عبر واتساب',true);
  if(!dialog.open)dialog.showModal();
 }
 function saahlAdType(ad){
+ if(ad.advertiser_type==='company')return 'شركة';
+ if(ad.advertiser_type==='business_office')return 'مكتب أو مؤسسة';
  const topic=String(ad.ad_topic||'').trim(),details=String(ad.ad_details||'').trim();
  const both=(topic+' '+details).toLowerCase();
  if(/نقل كفالة|تنازل|للتنازل/.test(both))return 'طلب نقل كفالة';
@@ -1075,7 +1084,7 @@ async function refreshKafalaStripOffer(){
  offerExpiryTimer=setTimeout(()=>{link.hidden=true;refreshKafalaStripOffer();},Math.min(remaining,2147483647));
 }
 async function loadOfficeStripAds(client){
- const {data,error}=await client.from('strip_ads').select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,placement,status,starts_at,expires_at,created_at').in('status',['approved','active']).order('created_at',{ascending:false}).limit(50);
+ const {data,error}=await client.from('strip_ads').select('id,ad_topic,ad_details,advertiser_name,advertiser_type,phone,whatsapp,placement,status,starts_at,expires_at,created_at').in('status',['approved','active']).order('created_at',{ascending:false}).limit(50);
  if(error)throw error;
  const now=Date.now();
  return (data||[]).filter(ad=>['strip','spotlight'].includes(ad.placement)&&(!ad.starts_at||Date.parse(ad.starts_at)<=now)&&(!ad.expires_at||Date.parse(ad.expires_at)>now));
