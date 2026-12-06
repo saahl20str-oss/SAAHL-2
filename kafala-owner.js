@@ -202,11 +202,9 @@
     return values;
   }
 
-  let transferCheckoutEnabled=false;
-  SaahlBilling.enabled(_db).then(enabled=>{
-    transferCheckoutEnabled=enabled;
-    if(enabled&&!editingKafala)message('kafala-pay-btn','حفظ ومتابعة الدفع');
-  });
+  // Payment is mandatory for new transfer ads. Checkout access is a separate
+  // server-side decision (for example, the private pilot account only).
+  if(!editingKafala)message('kafala-pay-btn','حفظ ومتابعة الدفع');
 
   async function showTransferBilling(session){
     const pay=el('transferBillingCheckout');
@@ -564,9 +562,10 @@
         el('trackingActions').style.display = 'block';
         message('trackingCopyStatus', '');
         window.scrollTo({top: 0, behavior: 'smooth'});
-        if(transferCheckoutEnabled){
-          try{await SaahlBilling.redirect(_db,{kind:'transfer',action:'checkout',number:submittedNumber,pin});}
-          catch(error){message('kafalaSavedPaymentStatus','حُفظ الطلب وتعذّر فتح الدفع. تابعه من «إدارة إعلاني» بنفس الرقم والرمز.');}
+        try{
+          await SaahlBilling.redirect(_db,{kind:'transfer',action:'checkout',number:submittedNumber,pin});
+        }catch(error){
+          message('kafalaSavedPaymentStatus','حُفظ الطلب بانتظار الدفع ولم يُرسل للمراجعة. أكمل الدفع من «إدارة إعلاني» بالرقم والرمز، أو سجّل الدخول بحساب التجربة إذا ظهرت رسالة تعذّر الدفع.');
         }
       }
     } catch (error) { message(msg, error.message); }

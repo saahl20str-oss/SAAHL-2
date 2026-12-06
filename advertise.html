@@ -235,7 +235,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   <div class="hero-badges">
     <div class="hero-badge">✦ يُنشر بعد اعتماد الإدارة</div>
     <div class="hero-badge">👁️ شريط علوي بارز</div>
-    <div class="hero-badge">10 دراهم لليوم عند تفعيل الدفع</div>
+    <div class="hero-badge">10 دراهم لليوم</div>
   </div>
 </div>
 
@@ -338,12 +338,12 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
         </div>
         <div class="summary-row">
           <span class="summary-label">الرسوم</span>
-          <span class="summary-value" id="price-preview">30 درهمًا عند تفعيل الدفع</span>
+          <span class="summary-value" id="price-preview">30 درهمًا</span>
         </div>
       </div>
 
       <div class="note" id="stripBillingNote">
-        الوضع التجريبي: لا يتم تحصيل أي مبلغ الآن. يُحفظ الطلب بانتظار مراجعة الإدارة، ولا يُنشر تلقائياً.
+        أرسل إعلانك للمراجعة، واستكمل الدفع بعد الاعتماد ليتم نشره.
       </div>
 
       <label style="display:flex;gap:8px;margin-block:12px">
@@ -353,7 +353,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
       <button class="pay-btn" id="pay-btn" onclick="submitAd()">
         <div class="spinner"></div>
-        <span class="btn-text">إرسال طلب الإعلان للمراجعة — دون دفع تجريبي</span>
+        <span class="btn-text">إرسال طلب الإعلان للمراجعة</span>
       </button>
     </div>
 
@@ -373,13 +373,13 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   <div id="success-screen">
     <div class="success-icon">🎉</div>
     <h2>تم استلام إعلانك!</h2>
-    <p id="stripSuccessMessage">تم إرسال طلبك للمراجعة. لن يظهر الإعلان قبل اعتماد الإدارة، ولن يتم تحصيل مبلغ خلال التجربة.<br>شكراً لثقتك في ساهل+.</p>
+    <p id="stripSuccessMessage">تم استلام طلبك. بعد اعتماده، استكمل الدفع عبر Stripe ليتم نشره.<br>شكرًا لثقتك في ساهل+.</p>
     <a href="index.html" class="home-btn">العودة للرئيسية</a>
   </div>
 
 </div><!-- /main -->
 
-<script src="saahl-billing.js?v=1"></script>
+<script src="saahl-billing.js?v=2"></script>
 <script>
 const SUPA_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPA_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -424,7 +424,7 @@ let selectedWorker=null,selectedOffice=null;
 function updateStripDuration(days){
   const valid=Number.isInteger(days)&&days>=1&&days<=90;
   document.getElementById('sum-days').textContent=valid?days+' يوم':'—';
-  document.getElementById('price-preview').textContent=valid?days*10+' درهمًا'+(billingEnabled?'':' عند تفعيل الدفع'):'—';
+  document.getElementById('price-preview').textContent=valid?days*10+' درهمًا':'—';
 }
 
 document.getElementById('stripDuration').addEventListener('input',event=>{
@@ -493,7 +493,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
   billingEnabled=await SaahlBilling.enabled(db);
   if(billingEnabled){
     updateStripDuration(selectedDays);
-    document.getElementById('stripBillingNote').textContent='10 دراهم لليوم. يصبح الدفع عبر Stripe متاحًا بعد اعتماد الطلب، وتبدأ مدة الإعلان بعد تأكيد الدفعة.';
+    document.getElementById('stripBillingNote').textContent='أرسل إعلانك للمراجعة، واستكمل الدفع بعد الاعتماد ليتم نشره.';
     document.querySelector('#pay-btn .btn-text').textContent='إرسال طلب الإعلان للمراجعة';
   }
   const {data:{user}}=await db.auth.getUser();
@@ -556,18 +556,18 @@ async function submitAd(){
 
     if(insertErr) throw insertErr;
 
-    // Trial mode: no payment and no automatic publication. Admin approval required.
+    // Review and payment are separate. Unpaid ads remain unpublished in the database.
     document.getElementById('form-screen').style.display='none';
     document.getElementById('success-screen').style.display='block';
     document.getElementById('step3-ind').classList.add('active');
     void loadPendingStripAds(user.id);
     if(billingEnabled){
-      document.getElementById('stripSuccessMessage').textContent='تم إرسال طلبك للمراجعة. بعد اعتماده ستجد زر الدفع في متابعة إعلانات الشريط.';
+      document.getElementById('stripSuccessMessage').textContent='تم استلام طلبك. بعد اعتماده ستجد زر الدفع في متابعة إعلانات الشريط، ولن يُنشر قبل تأكيد الدفعة.';
       await showStripBilling();
     }
 
   } catch(e) {
-    errEl.textContent = 'تعذر حفظ الطلب للمراجعة: '+(e.message||String(e))+' — لم يتم تحصيل أي مبلغ.';
+    errEl.textContent = 'تعذر حفظ الطلب: '+(e.message||String(e))';
     btn.classList.remove('loading');
     btn.disabled = false;
   }
