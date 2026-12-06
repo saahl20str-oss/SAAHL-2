@@ -739,7 +739,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
               <strong>قبل الإرسال</strong> فعّل خيار التواصل عبر واتساب ليتمكن زوار الإعلان من مراسلتك مباشرة على رقم التواصل.
             </p>
             <div id="kafala-pay-msg" role="status" aria-live="polite" style="font-size:13px;margin-bottom:10px"></div>
-            <button class="stripe-btn" id="kafala-pay-btn" type="button" onclick="processPayment()">إرسال الإعلان للمراجعة</button>
+            <button class="stripe-btn" id="kafala-pay-btn" type="button" onclick="processPayment()">ادفع وأرسل الإعلان للمراجعة</button>
             <button class="nav-link" id="kafalaCancelEdit" type="button" hidden>الرجوع إلى الطلب</button>
           </div>
 
@@ -753,7 +753,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
       <div class="success-logo">
         <img src="saahl-logo.png" alt="ساهل+">
       </div>
-      <div class="success-title">تم استلام طلب إعلانك بنجاح</div>
+      <div class="success-title">تم حفظ طلبك · يلزم الدفع لإرساله للمراجعة</div>
       <div style="margin:14px auto">
         <label for="adNum"><strong>رقم طلبك</strong></label><br>
         <input class="success-num" id="adNum" readonly dir="ltr" style="width:175px;text-align:center;font-size:21px">
@@ -763,7 +763,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
       <p id="kafalaSavedPrice" class="pay-total"></p>
       <p id="kafalaSavedPaymentStatus" role="status"></p>
       <div class="success-sub">
-        تم حفظ طلبك. تابع «إدارة إعلاني» لمعرفة حالة الدفع وقرار الإدارة وأي تعديلات مطلوبة.<br>احتفظ برقم الطلب والرمز السري للدخول إلى «إدارة إعلاني».
+        لا يصل الطلب إلى الإدارة إلا بعد تأكيد Stripe للدفع. تابع «إدارة إعلاني» لمعرفة حالة الدفع وقرار الإدارة وأي تعديلات مطلوبة.<br>احتفظ برقم الطلب والرمز السري للدخول إلى «إدارة إعلاني».
       </div>
       <div id="trackingActions" style="display:none;max-width:480px;margin:20px auto 12px;padding:18px;background:#fff;border:1px solid #e9ddbd;border-radius:16px;text-align:center">
         <div style="font-weight:700;color:#242424;margin-bottom:6px">رابط متابعة طلبك</div>
@@ -1102,7 +1102,7 @@ loadListings();
 function toEnglishDigits(v){return String(v).replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)>=0?'٠١٢٣٤٥٦٧٨٩'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
 document.querySelectorAll('input,textarea').forEach(el=>{el.addEventListener('input',()=>{if(el.type!=='file'&&el.type!=='checkbox'){const next=toEnglishDigits(el.value);if(next!==el.value)el.value=next;}})});
 </script>
-<script src="saahl-billing.js?v=2"></script>
-<script src="kafala-owner.js?v=14"></script>
+<script src="saahl-billing.js?v=3"></script>
+<script src="kafala-owner.js?v=15"></script>
 </body>
 </html>

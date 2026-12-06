@@ -358,7 +358,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
       </div>
 
       <div class="note" id="stripBillingNote">
-        ادفع رسوم الإعلان عبر Stripe قبل إرساله للإدارة. يظهر الإعلان في الشريط بعد اعتماده.
+        أرسل بيانات الإعلان، ثم ادفع عبر Stripe مباشرة. لا يصل الإعلان إلى الإدارة قبل تأكيد الدفع.
       </div>
 
       <label style="display:flex;gap:8px;margin-block:12px">
@@ -368,7 +368,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
       <button class="pay-btn" id="pay-btn" onclick="submitAd()">
         <div class="spinner"></div>
-        <span class="btn-text">إرسال الإعلان للمراجعة</span>
+        <span class="btn-text">ادفع وأرسل الإعلان للمراجعة</span>
       </button>
     </div>
 
@@ -387,14 +387,14 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   <!-- SUCCESS SCREEN -->
   <div id="success-screen">
     <div class="success-icon">🎉</div>
-    <h2>حُفظ الإعلان · بانتظار الدفع</h2>
+    <h2>يلزم الدفع لإرسال الإعلان للمراجعة</h2>
     <p id="stripSuccessMessage">أكمل الدفع عبر Stripe. بعد تأكيده فقط يُرسل الإعلان للإدارة للمراجعة. الطلب غير المدفوع لا يظهر للآدمن.</p>
     <a href="index.html" class="home-btn">العودة للرئيسية</a>
   </div>
 
 </div><!-- /main -->
 
-<script src="saahl-billing.js?v=2"></script>
+<script src="saahl-billing.js?v=3"></script>
 <script>
 const SUPA_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPA_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -418,6 +418,9 @@ async function showStripBilling(ownerId){
     if(error)throw error;
     list.replaceChildren();
     note.textContent=ads.length?'':'تظهر نتيجة المراجعة هنا.';
+    if(new URLSearchParams(location.search).get('billing')==='cancelled'){
+      note.textContent='لم يصل تأكيد الدفع من Stripe. بقي الإعلان بانتظار الدفع ولن يظهر للإدارة أو يُنشر حتى تأكيده.';
+    }
     if(!billingEnabled&&ads.some(ad=>ad.status==='awaiting_payment')){
       note.textContent='إعلانك محفوظ بانتظار الدفع، ولم يُرسل للإدارة. الدفع متاح لحساب التجربة المحدد حاليًا.';
     }

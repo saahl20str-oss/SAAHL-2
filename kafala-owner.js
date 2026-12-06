@@ -202,9 +202,8 @@
     return values;
   }
 
-  // Payment is mandatory for new transfer ads. Checkout access is a separate
-  // server-side decision (for example, the private pilot account only).
-  if(!editingKafala)message('kafala-pay-btn','حفظ ومتابعة الدفع');
+  // New transfer ads are saved privately, then sent directly to Stripe.
+  if(!editingKafala)message('kafala-pay-btn','ادفع وأرسل الإعلان للمراجعة');
 
   async function showTransferBilling(session){
     const pay=el('transferBillingCheckout');
@@ -589,6 +588,9 @@
 
   async function openFromLocation() {
     const hash = location.hash.slice(1);
+    if(new URLSearchParams(location.search).get('billing')==='cancelled'&&hash.startsWith('manage')){
+      message('ownerMessage','لم يصل تأكيد الدفع من Stripe. يبقى الطلب بانتظار الدفع ولا يظهر للإدارة حتى تأكيده. يمكنك استكمال الدفع للطلب نفسه من هذه الصفحة.');
+    }
     if (hash === 'new') {
       window.newKafalaAd();
       return;
