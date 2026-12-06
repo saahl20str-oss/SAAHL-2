@@ -110,7 +110,7 @@
     el('formSuccess').classList.remove('show');
     message('kafalaFormTitle', editing ? 'تعديل الإعلان' : 'أضف عاملك للقائمة');
     message('kafalaFormSubtitle', editing ? 'تراجع الإدارة التعديلات قبل نشرها.' : 'أدخل بيانات العامل واختر مدة العرض. يُنشر الإعلان بعد موافقة الإدارة.');
-    message('kafala-pay-btn', editing ? 'إرسال التعديل للمراجعة' : 'إرسال الإعلان للمراجعة');
+    message('kafala-pay-btn', editing ? 'إرسال التعديل للمراجعة' : transferCheckoutEnabled ? 'حفظ ومتابعة الدفع' : 'إرسال الإعلان للمراجعة');
     message('kafala-pay-msg', '');
   }
 
@@ -202,18 +202,26 @@
     return values;
   }
 
+  let transferCheckoutEnabled=false;
+  SaahlBilling.enabled(_db).then(enabled=>{
+    transferCheckoutEnabled=enabled;
+    if(enabled&&!editingKafala)message('kafala-pay-btn','حفظ ومتابعة الدفع');
+  });
+
   async function showTransferBilling(session){
     const pay=el('transferBillingCheckout');
     const status=el('transferBillingStatus');
     pay.hidden=true;
     status.hidden=true;
-    if(session.data.status!=='approved'||session.data.active||session.data.expired)return;
+    if(!session.data.payment_required||session.data.requested_changes||session.data.active||session.data.expired||
+      !['pending_review','approved'].includes(session.data.status))return;
     const args={kind:'transfer',number:session.number,pin:session.pin};
     try{
       const result=await SaahlBilling.call(_db,{...args,action:'status'});
       if(owner!==session||!result.canCheckout||result.paid)return;
       status.hidden=false;
-      status.textContent='تمت الموافقة. إجمالي الإعلان '+result.amount/100+' درهمًا.';
+      status.textContent=(session.data.status==='approved'?'تم اعتماد الإعلان. ':'سيُراجع الإعلان بعد تأكيد الدفعة. ')+
+        'إجمالي الإعلان '+result.amount/100+' درهمًا.';
       pay.hidden=false;
       pay.disabled=false;
       pay.onclick=async()=>{
@@ -236,16 +244,26 @@
     const summary = [ad.profession, ad.emirate].filter(Boolean).join(' · ');
     message('ownerSummary', summary);
     el('ownerSummary').hidden = !summary;
-    message('ownerStatus', statusText(data.active, data.status, data.ends_at));
+    const needsChanges=Boolean(data.requested_changes);
+    const awaitingPayment=!data.active&&!data.expired&&data.payment_required&&['pending_review','approved'].includes(data.status);
+    message('ownerStatus', needsChanges?'مطلوب تعديل':awaitingPayment?'بانتظار الدفع':statusText(data.active, data.status, data.ends_at));
+    const decision=needsChanges?'طلبت الإدارة تعديل إعلانك. '+data.requested_changes
+      :data.active?'اعتمدت الإدارة إعلانك وهو منشور الآن.'
+      :awaitingPayment&&data.status==='approved'?'اعتمدت الإدارة إعلانك. سيُنشر بعد تأكيد الدفع.'
+      :data.status==='pending_review'&&data.payment_status==='paid'?'تم الدفع. إعلانك بانتظار مراجعة الإدارة.'
+      :data.payment_status==='refund_pending'?'لم تعتمد الإدارة الإعلان. ستتواصل معك لاستكمال رد الرسوم.'
+      :data.payment_status==='refunded'?'سجّلت الإدارة رد رسوم الإعلان.':'';
+    message('ownerDecisionNotice', decision);
+    el('ownerDecisionNotice').hidden=!decision;
     el('ownerStatus').dataset.state = data.expired ? 'expired' : data.active ? 'active' : 'review';
     el('ownerExpiry').hidden = !data.ends_at;
     message('ownerExpiryDate', data.ends_at ? formatArabicDate(data.ends_at) : '');
-    const draft = {pending:'التعديل بانتظار المراجعة', rejected:'التعديل مرفوض'}[data.draft_status] || '';
+    const draft = needsChanges?'':({pending:'التعديل بانتظار المراجعة', rejected:'التعديل مرفوض'}[data.draft_status] || '');
     message('ownerDraftNotice', draft);
     el('ownerDraftNotice').hidden = !draft;
     el('ownerNumberInfo').value = data.request_number;
     message('ownerCopyStatus', '');
-    const rejectedDeletion = data.status === 'rejected' && !data.active && data.draft_status !== 'pending';
+    const rejectedDeletion = data.status === 'rejected' && !data.active && data.draft_status !== 'pending' && data.payment_status !== 'refund_pending';
     const canDelete = Boolean(data.expired || rejectedDeletion);
     el('ownerDelete').hidden = !canDelete;
     el('ownerDelete').textContent = rejectedDeletion ? 'حذف الطلب المرفوض' : 'حذف الإعلان المنتهي';
@@ -253,7 +271,7 @@
     el('ownerExpiredNotice').textContent = rejectedDeletion
       ? 'تم رفض الإعلان ولم يُنشر. يمكنك حذفه نهائيًا من هنا.'
       : 'انتهت فترة الإعلان وهو غير ظاهر للزوار. يمكنك حذفه من هنا.';
-    el('ownerEdit').hidden = Boolean(data.expired);
+    el('ownerEdit').hidden = Boolean(data.expired||['refund_pending','refunded'].includes(data.payment_status));
     const photo = safeKafalaImageUrl(ad.worker_photo_url);
     el('ownerPhotoFrame').hidden = !photo;
     if (photo) el('ownerPhoto').src = photo;
@@ -304,6 +322,7 @@
   const feedback = {
     invalid: 'تحقق من رقم الطلب والرمز السري.',
     locked: 'تم إيقاف المحاولات مؤقتًا. حاول مرة أخرى بعد 15 دقيقة.',
+    closed: 'أُغلق هذا الطلب بعد الرفض. تابع حالة رد الرسوم من هنا.',
     changed: 'تم تحديث الإعلان منذ فتحه. أغلق الطلب وافتحه مجددًا قبل التعديل.',
     not_expired: 'الحذف متاح بعد انتهاء فترة الإعلان.',
     not_deletable: 'الحذف متاح للطلب المرفوض أو الإعلان المنتهي فقط، وبعد انتهاء أي مراجعة معلّقة.',
@@ -376,6 +395,18 @@
     } catch (error) {
       if (session === owner) message('ownerMessage',error.message);
     } finally { button.disabled = false; }
+  };
+  el('ownerRefresh').onclick = async () => {
+    if (!owner) return;
+    const session=owner;
+    const button=el('ownerRefresh');
+    button.disabled=true;
+    try {
+      const data=await manage(session.number,session.pin,'open');
+      if(owner===session)showOwner(data);
+    } catch(error) {
+      if(owner===session)message('ownerMessage',error.message);
+    } finally {button.disabled=false;}
   };
   el('ownerEdit').onclick = () => {
     setOwnerForm(true);
@@ -533,6 +564,10 @@
         el('trackingActions').style.display = 'block';
         message('trackingCopyStatus', '');
         window.scrollTo({top: 0, behavior: 'smooth'});
+        if(transferCheckoutEnabled){
+          try{await SaahlBilling.redirect(_db,{kind:'transfer',action:'checkout',number:submittedNumber,pin});}
+          catch(error){message('kafalaSavedPaymentStatus','حُفظ الطلب وتعذّر فتح الدفع. تابعه من «إدارة إعلاني» بنفس الرقم والرمز.');}
+        }
       }
     } catch (error) { message(msg, error.message); }
     finally { button.disabled = false; }

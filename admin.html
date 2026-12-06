@@ -1292,9 +1292,10 @@ kafalaOfferForm.addEventListener('submit',async event=>{
 });
 async function loadKf(){
  const w=document.getElementById('kf-wrap');
- const [{data,error},{data:edits,error:editError}]=await Promise.all([
+ const [{data,error},{data:edits,error:editError},{data:notes,error:noteError}]=await Promise.all([
    db.rpc('saahl2_admin_transfers'),
-   db.rpc('kafala_pending_edits')
+   db.rpc('kafala_pending_edits'),
+   db.rpc('saahl2_transfer_requested_changes')
  ]);
  if(error){w.textContent='تعذر تحميل طلبات نقل الكفالة: '+error.message;const badge=document.getElementById('kf-badge');if(badge)badge.style.display='none';const total=document.getElementById('s-kf');if(total)total.textContent='—';const pendingCard=document.getElementById('s-kf-pending');if(pendingCard)pendingCard.textContent='—';const summary=document.getElementById('ss-kf');if(summary)summary.textContent='تعذر تحميل الإعلانات';return;}
  aKf=data||[];
@@ -1308,9 +1309,10 @@ async function loadKf(){
   }catch{ /* Keep the review record accessible even if a legacy photo is missing. */ }
  }));
  const editsByAd=new Map((edits||[]).map(edit=>[edit.ad_id,edit]));
+ const notesByAd=new Map((notes||[]).map(entry=>[entry.ad_id,entry.note]));
  const isExpired=k=>k.review_status==='approved'&&k.ends_at&&Date.parse(k.ends_at)<=Date.now();
  const expiredCount=aKf.filter(isExpired).length;
- const pendingCount=aKf.filter(k=>!isExpired(k)&&(k.review_status==='pending_review'||editsByAd.has(k.id))).length;
+ const pendingCount=aKf.filter(needsKfReview).length;
  const kfTotal=document.getElementById('s-kf'),kfSummary=document.getElementById('ss-kf'),kfStatus=document.getElementById('ss-kf-status');
  const kfPending=pendingCount;
  const kfPublished=aKf.filter(k=>k.is_active===true&&k.launch_verified_at&&!isExpired(k)).length;
@@ -1323,18 +1325,19 @@ async function loadKf(){
  if(!aKf.length){w.innerHTML=eh('لا توجد طلبات نقل كفالة');return;}
 
  const ordered=[...aKf].sort((a,b)=>Number(needsKfReview(b))-Number(needsKfReview(a)));
- function needsKfReview(k){return !isExpired(k)&&(k.review_status==='pending_review'||editsByAd.has(k.id));}
+ function needsKfReview(k){return !isExpired(k)&&!notesByAd.has(k.id)&&(!k.billing_required||k.payment_status==='paid')&&(k.review_status==='pending_review'||editsByAd.has(k.id));}
  const totals=[['كل الطلبات',aKf.length],['بانتظار المراجعة',pendingCount],['منشور',kfPublished],['منتهي',expiredCount]];
  w.innerHTML='<section class="kf-workspace" aria-labelledby="kf-list-title">'
    +'<h2 class="kf-heading" id="kf-list-title">طلبات نقل الكفالة</h2>'
-   +(editError?'<p class="kf-error" role="alert">تعذّر تحميل التعديلات. أعد تحميل الصفحة.</p>':'')
+   +((editError||noteError)?'<p class="kf-error" role="alert">تعذّر تحميل التعديلات أو ملاحظات المراجعة. أعد تحميل الصفحة.</p>':'')
    +'<div class="kf-stats">'+totals.map(([label,total],index)=>'<div class="kf-stat'+(index===1?' kf-stat-review':'')+'"><strong>'+total+'</strong><span>'+label+'</span></div>').join('')+'</div>'
-   +'<div class="kf-card-list">'+ordered.map(k=>kfReviewCard(k,editsByAd.get(k.id),isExpired(k),Boolean(editError))).join('')+'</div></section>';
+   +'<div class="kf-card-list">'+ordered.map(k=>kfReviewCard(k,editsByAd.get(k.id),isExpired(k),Boolean(editError||noteError),notesByAd.get(k.id))).join('')+'</div></section>';
 }
 
-function kfReviewCard(k,edit,expired,editError){
+function kfReviewCard(k,edit,expired,editError,requestedChanges){
+ const awaitingPayment=k.billing_required&&k.payment_status!=='paid'&&['pending_review','approved'].includes(k.review_status)&&!k.starts_at;
  const rejected=!edit&&k.review_status==='rejected'&&!k.is_active;
- const status=k.billing_required&&k.review_status==='approved'&&!k.starts_at&&!edit?'بانتظار الدفع':expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
+ const status=k.payment_status==='refund_pending'?'مرفوض · بانتظار رد الرسوم':k.payment_status==='refunded'?'مرفوض · تم رد الرسوم':requestedChanges?'بانتظار تعديل المعلن':awaitingPayment?'بانتظار الدفع':expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
  const tone=expired||rejected||status==='موقوف'?'closed':status==='منشور'?'live':'review';
  const badge=tone==='closed'?'expired':tone==='live'?'active':'pending';
  const remaining=k.is_active&&k.ends_at?Math.max(0,Math.ceil((new Date(k.ends_at)-Date.now())/86400000)):null;
@@ -1350,10 +1353,12 @@ function kfReviewCard(k,edit,expired,editError){
  if(expired){
   actions='<p class="kf-note">انتهت فترة الإعلان وهو غير ظاهر للزوار.</p><div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'expired\',this)">حذف الإعلان</button></div>';
  }else if(rejected){
-  actions='<div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'rejected\',this)">حذف الطلب</button></div>';
+  actions=k.payment_status==='refund_pending'
+   ? '<div class="kf-actions"><button class="btn btn-o btn-s" onclick="confirmKfRefund(\''+k.id+'\',this)">تسجيل رد الرسوم</button></div>'
+   : '<div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'rejected\',this)">حذف الطلب</button></div>';
  }else{
-  const decision=!edit&&!editError&&k.review_status==='pending_review'
-    ?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">'+(k.billing_required?'اعتماد للدفع':'اعتماد ونشر')+'</button><button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'';
+  const decision=!edit&&!editError&&!requestedChanges&&!awaitingPayment&&k.review_status==='pending_review'
+    ?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">'+'اعتماد ونشر'+'</button><button class="btn btn-o btn-s" onclick="requestKfChanges(\''+k.id+'\')">طلب تعديل</button><button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'';
   const visibility=k.is_active?'<button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'stop\')">إيقاف</button>'
     :k.review_status==='approved'&&k.starts_at?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'resume\')">استئناف إن لم تنتهِ المدة</button>':'';
   if(decision||visibility)actions='<div class="kf-actions">'+decision+visibility+'</div>';
@@ -1377,9 +1382,37 @@ function kfReviewCard(k,edit,expired,editError){
    +'<span class="kf-disclosure"><span class="kf-show-label">التفاصيل</span><span class="kf-hide-label">إخفاء التفاصيل</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></summary>'
    +'<div class="kf-body"><div class="kf-profile">'+kfReviewPhoto(k)+kfFactGrid(profileFacts)+'</div>'+settings
    +(verification||actions?'<section class="kf-decision" aria-label="إجراءات المراجعة">'+verification+actions+'</section>':'')
-   +(edit&&!expired?kfEditReview(edit):'')+'</div></details>';
+   +(requestedChanges?'<p class="kf-note">الملاحظة المرسلة للمعلن: '+kfSafe(requestedChanges)+'</p>':'')
+   +kfReviewContact(k,requestedChanges)
+   +(edit&&!expired&&!requestedChanges&&!awaitingPayment&&!editError?kfEditReview(edit):'')+'</div></details>';
 }
 
+function kfReviewContact(ad,requestedChanges){
+ const raw=String(ad.contact_phone||'').trim().replace(/[\s()-]/g,'');
+ const phone=/^0(?:5\d{8}|[234679]\d{7})$/.test(raw)?'971'+raw.slice(1):raw.replace(/^(?:\+|00)/,'');
+ if(!/^[1-9]\d{7,14}$/.test(phone))return '';
+ const reference=String(ad.id).slice(0,8).toUpperCase();
+ let text='مرحبًا، معك إدارة ساهل+ بخصوص إعلان نقل الكفالة '+reference+'.';
+ if(requestedChanges)text+=' يرجى تعديل الإعلان حسب سياسة المنصة: '+requestedChanges+'، ثم إعادة إرساله من إدارة إعلاني.';
+ else if(ad.review_status==='rejected'){
+  text+=' لم يُعتمد إعلانك.';
+  if(ad.payment_status==='refund_pending')text+=' سنرد رسوم الإعلان. يرجى إرسال رقم الآيبان واسم صاحب الحساب عبر قناة التواصل الرسمية لساهل+ لاستكمال التحويل.';
+  if(ad.payment_status==='refunded')text+=' تم تسجيل رد رسوم الإعلان.';
+ }
+ const call='<a class="btn btn-o btn-s" href="tel:+'+phone+'">اتصال بالمعلن</a>';
+ const whatsapp=(raw.startsWith('+')||raw.startsWith('00')||phone.startsWith('971'))
+  ?'<a class="btn btn-o btn-s" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+phone+'?text='+encodeURIComponent(text)+'">فتح واتساب</a>':'';
+ return '<div class="kf-actions">'+call+whatsapp+'</div>';
+}
+async function confirmKfRefund(id,button){
+ if(!confirm('هل تم رد الرسوم بالفعل؟ سيُسجّل هذا الزر التأكيد في الطلب.'))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('saahl2_confirm_transfer_refund',{p_id:id});
+  toast(error||!data?'تعذّر تسجيل رد الرسوم.':'تم تسجيل رد الرسوم.',5000);
+  await loadKf();
+ }finally{button.disabled=false;}
+}
 function kfFactGrid(fields){
  return '<dl class="kf-facts">'+fields.map(([label,value])=>'<div class="kf-fact"><dt>'+label+'</dt><dd>'+kfSafe(Array.isArray(value)?value.join('، '):value)+'</dd></div>').join('')+'</dl>';
 }
@@ -1404,7 +1437,15 @@ function kfEditReview(edit){
  return '<section class="kf-revision"><h4>التعديل المقترح</h4><div class="kf-profile">'+kfReviewPhoto(ad)
    +kfFactGrid(Object.entries(labels).map(([key,label])=>[label,ad[key]]))+'</div><div class="kf-info">'+kfPublicationSettings(ad)+'</div>'
    +'<div class="kf-actions"><button class="btn btn-p btn-s" onclick="reviewKfEdit(\''+edit.ad_id+'\',\''+edit.revision+'\',true)">اعتماد التعديل</button>'
-   +'<button class="btn btn-d btn-s" onclick="reviewKfEdit(\''+edit.ad_id+'\',\''+edit.revision+'\',false)">رفض التعديل</button></div></section>';
+   +'<button class="btn btn-o btn-s" onclick="requestKfChanges(\''+edit.ad_id+'\',\''+edit.revision+'\')">إعادة التعديل للمعلن</button><button class="btn btn-d btn-s" onclick="reviewKfEdit(\''+edit.ad_id+'\',\''+edit.revision+'\',false)">رفض التعديل</button></div></section>';
+}
+async function requestKfChanges(id,revision=null){
+ const note=window.prompt('اكتب الملاحظة التي ستظهر لصاحب الإعلان في إدارة إعلاني (600 حرف بحد أقصى).')?.trim();
+ if(!note)return;
+ if(note.length>600){toast('اختصر الملاحظة إلى 600 حرف أو أقل.');return;}
+ const {error}=await db.rpc('saahl2_request_transfer_changes',{p_id:id,p_note:note,p_revision:revision});
+ toast(error?'تعذّر إرسال الملاحظة. حدّث الطلب وحاول مرة أخرى.':'أُعيد الطلب إلى المعلن للتعديل.',5000);
+ await loadKf();
 }
 async function reviewKfEdit(id,revision,approve){
  if(!confirm(approve?'اعتماد التعديل المقترح؟':'رفض التعديل المقترح؟'))return;
@@ -1439,7 +1480,7 @@ async function reviewKf(id,action){
   toast('الطلب القديم يحتاج توثيق التحقق قبل اعتماده.');return;
  }
  const question=declaredApproval
-  ? 'هل راجعت بيانات الطلب وإقرارات المعلن وتريد نشره؟'
+  ? 'هل راجعت بيانات الطلب وإقرارات المعلن لاعتماد الإعلان ونشره؟'
   : 'تأكيد '+label+'؟';
  if(!label||!confirm(question))return;
  const {error}=declaredApproval
