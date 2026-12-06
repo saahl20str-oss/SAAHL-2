@@ -30,6 +30,18 @@ try {
     console.log(JSON.stringify({name,http:r?.status(),...state,pass:okay}));
     if(!okay)errors++;
   }
+  const transferErrors=[];
+  page.on('pageerror',error=>transferErrors.push(error.message));
+  await page.goto(origin+'kafala.html?release=20261206',{waitUntil:'domcontentloaded',timeout:25000});
+  await page.getByRole('button',{name:'أضف عاملك للقائمة'}).click();
+  await page.waitForTimeout(500);
+  const transferForm=await page.evaluate(()=>({
+    visible:document.getElementById('page-form')?.classList.contains('on'),
+    quote:document.getElementById('kafalaQuoteStatus')?.textContent
+  }));
+  const transferOkay=transferForm.visible===true;
+  console.log(JSON.stringify({name:'kafala-add-button',...transferForm,errors:transferErrors,pass:transferOkay}));
+  if(!transferOkay||transferErrors.length)errors++;
   await context.close();
 } finally {await browser.close();}
 if(errors)throw Error(errors+' published page tests failed');
