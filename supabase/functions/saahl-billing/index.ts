@@ -184,7 +184,7 @@ Deno.serve(async request => {
     if (action === 'status') {
       return response({ amount: result.amount, canCheckout: result.can_checkout, paid: Boolean(order?.paid_at),
         hasCustomer: Boolean(order?.stripe_subscription_id), subscription: order?.subscription_status,
-        trialEnd: order?.trial_end, accessUntil: order?.access_until });
+        trialUsed: Boolean(order?.trial_used), trialEnd: order?.trial_end, accessUntil: order?.access_until });
     }
     if (action === 'portal') {
       if (kind !== 'office' || !order?.stripe_subscription_id) return response({ error: 'unavailable' }, 409);

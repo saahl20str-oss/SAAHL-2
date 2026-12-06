@@ -244,6 +244,7 @@ main{max-width:760px;margin:0 auto 65px;padding:0 18px}
     <div id="officeApplicationReview" class="hidden">
       <h3 id="officeReviewHeading" tabindex="-1">راجع بيانات المكتب</h3>
       <dl id="officeApplicationSummary" class="office-apply-summary"></dl>
+      <p class="office-subscription-notice" role="note"><strong>رسوم اشتراك المكتب:</strong> شهران مجانًا بعد اعتماد المكتب وإتمام الاشتراك عبر Stripe، ثم 70 درهمًا شهريًا. سيُطلب تسجيل وسيلة دفع للتجديد التلقائي، ولا يبدأ الخصم أثناء الفترة المجانية. يمكنك الإلغاء قبل أول خصم من بوابة Stripe.</p>
       <fieldset class="legal-checks office-apply-agreement">
         <legend>إقرارات المكتب</legend>
         <p>اطّلع على <a href="legal.html#offices" target="_blank" rel="noopener">اتفاقية المكتب</a> و<a href="legal.html#verification" target="_blank" rel="noopener">خطوات التحقق</a>.</p>
@@ -252,7 +253,7 @@ main{max-width:760px;margin:0 auto 65px;padding:0 18px}
         <label><input id="officeLegalConsent" type="checkbox"> أتعهد بتوثيق موافقة العامل المنفصلة قبل نشر بياناته أو صورته.</label>
         <label><input id="officeLegalVerification" type="checkbox"> أوافق على مطابقة بيانات المكتب مع المصادر الرسمية وإعادة التحقق.</label>
         <label><input id="officeLegalResponsibility" type="checkbox"> أتحمل مسؤولية العقود والاستقدام والتزام المكتب بالأنظمة.</label>
-        <label><input id="officeLegalFees" type="checkbox"> أوافق على سياسة <a href="legal.html#ads" target="_blank" rel="noopener">الإعلانات</a> و<a href="legal.html#fees" target="_blank" rel="noopener">الرسوم</a> الحالية.</label>
+        <label><input id="officeLegalFees" type="checkbox"> أوافق على الرسوم الموضحة: شهران مجانًا ثم 70 درهمًا شهريًا مع التجديد التلقائي بعد إضافة وسيلة الدفع عبر Stripe.</label>
       </fieldset>
     </div>
     <p id="officeApplicationFeedback" class="office-apply-feedback" role="alert" hidden></p>
@@ -416,8 +417,9 @@ async function refreshOfficeBilling(){
   const state=await SaahlBilling.call(db,{kind:'office',action:'status',id});
   if(office?.id!==id)return;
   const ending=state.trialEnd?new Intl.DateTimeFormat('ar-AE',{dateStyle:'medium',timeZone:'Asia/Dubai'}).format(new Date(state.trialEnd)):'';
-  if(state.subscription==='trialing')status.textContent='التجربة المجانية سارية حتى '+ending+'، ثم 70 درهمًا شهريًا ما لم يُلغَ الاشتراك.';
-  else if(state.subscription==='active')status.textContent='اشتراك المكتب نشط بسعر 70 درهمًا شهريًا.';
+  if(state.subscription==='trialing')status.textContent='تنتهي التجربة المجانية بتاريخ '+ending+'؛ أول خصم 70 درهمًا في هذا التاريخ، ثم شهريًا. ألغِ قبل الموعد من بوابة Stripe لتجنب الخصم.';
+  else if(state.subscription==='active')status.textContent='اشتراك المكتب نشط بسعر 70 درهمًا شهريًا. راجع بوابة Stripe لمعرفة موعد التجديد وتحديث وسيلة الدفع.';
+  else if(state.hasCustomer&&state.trialUsed)status.textContent='سبق استخدام الفترة المجانية لهذا المكتب. عند إعادة الاشتراك يُحصّل 70 درهمًا شهريًا دون فترة مجانية جديدة.';
   else if(state.hasCustomer)status.textContent='راجع حالة اشتراكك أو حدّث وسيلة الدفع من بوابة Stripe.';
   else status.textContent='تجربة مجانية لمدة شهرين، ثم 70 درهمًا شهريًا. يمكنك الإلغاء من بوابة Stripe قبل أول خصم.';
   const canEnroll=!state.hasCustomer||['canceled','incomplete_expired'].includes(state.subscription);

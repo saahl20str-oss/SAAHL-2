@@ -358,7 +358,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
       </div>
 
       <div class="note" id="stripBillingNote">
-        تابع حالة إعلانك من هذه الصفحة. يظهر إعلانك في الشريط بعد اعتماده وتأكيد الدفع.
+        ادفع رسوم الإعلان عبر Stripe قبل إرساله للإدارة. يظهر الإعلان في الشريط بعد اعتماده.
       </div>
 
       <label style="display:flex;gap:8px;margin-block:12px">
@@ -375,7 +375,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   </div><!-- /form-screen -->
 
   <section id="pendingStripAds" class="card" hidden aria-labelledby="pendingStripTitle">
-    <h2 id="pendingStripTitle">إعلانات الشريط قيد المراجعة</h2>
+    <h2 id="pendingStripTitle">إعلانات الشريط بانتظار الدفع</h2>
     <p id="pendingStripStatus" role="status"></p>
     <div id="pendingStripList"></div>
   </section>
@@ -387,8 +387,8 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
   <!-- SUCCESS SCREEN -->
   <div id="success-screen">
     <div class="success-icon">🎉</div>
-    <h2>تم استلام إعلانك!</h2>
-    <p id="stripSuccessMessage">تم إرسال إعلانك للمراجعة. تابع حالة المراجعة والدفع من قسم «متابعة إعلانات الشريط».</p>
+    <h2>حُفظ الإعلان · بانتظار الدفع</h2>
+    <p id="stripSuccessMessage">أكمل الدفع عبر Stripe. بعد تأكيده فقط يُرسل الإعلان للإدارة للمراجعة. الطلب غير المدفوع لا يظهر للآدمن.</p>
     <a href="index.html" class="home-btn">العودة للرئيسية</a>
   </div>
 
@@ -414,17 +414,17 @@ async function showStripBilling(ownerId){
   try{
     const {data:ads,error}=await db.from('strip_ads').select('id,ad_topic,amount,status')
       .eq('owner_id',ownerId).eq('placement','strip').is('archived_with_office',null)
-      .neq('status','pending').order('created_at',{ascending:false}).limit(50);
+      .order('created_at',{ascending:false}).limit(50);
     if(error)throw error;
     list.replaceChildren();
     note.textContent=ads.length?'':'تظهر نتيجة المراجعة هنا.';
     if(!billingEnabled&&ads.some(ad=>ad.status==='awaiting_payment')){
-      note.textContent='اعتُمد الإعلان. سيتاح الدفع عند فتحه لحسابك.';
+      note.textContent='إعلانك محفوظ بانتظار الدفع، ولم يُرسل للإدارة. الدفع متاح لحساب التجربة المحدد حاليًا.';
     }
     for(const ad of ads){
       const row=document.createElement('p');
       row.textContent=ad.ad_topic+' · '+ad.amount+' درهمًا · '+
-        ({pending:'قيد المراجعة',awaiting_payment:'بانتظار الدفع',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'}[ad.status]||ad.status);
+        ({pending:'مدفوع · بانتظار مراجعة الإدارة',awaiting_payment:'بانتظار الدفع',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'}[ad.status]||ad.status);
       if(billingEnabled&&ad.status==='awaiting_payment'){
         const pay=document.createElement('button');
         pay.type='button';pay.className='home-btn';pay.textContent='ادفع عبر Stripe';
@@ -612,8 +612,8 @@ async function submitAd(){
   btn.disabled = true;
 
   try {
-    // Save ad to Supabase first (pending)
-    const {error:insertErr} = await db.from('strip_ads').insert({
+    // Save a private payment-pending request; it is not reviewable before Stripe confirms payment.
+    const {data:createdAd,error:insertErr} = await db.from('strip_ads').insert({
       owner_id: user.id,
       advertiser_name: name,
       advertiser_type: type,
@@ -623,19 +623,28 @@ async function submitAd(){
       ad_details: selectedWorker ? details+' | رابط العاملة: '+new URL('marketplace.html#worker='+encodeURIComponent(selectedWorker.id),location.href).href+' | صورة العاملة: '+(selectedWorker.photo_url||'غير متوفرة') : details,
       days: selectedDays,
       amount: selectedDays * 10,
-      status: 'pending',
+      status: 'awaiting_payment',
       placement: 'strip',
       worker_id: selectedWorker?.id || null,
       office_id: type==='office' ? selectedOffice.id : null,
       worker_photo_url: selectedWorker?.photo_url || null
-    });
+    }).select('id').single();
 
     if(insertErr) throw insertErr;
 
     document.getElementById('form-screen').style.display='none';
     document.getElementById('success-screen').style.display='block';
-    void loadPendingStripAds(user.id);
+    document.getElementById('stripSuccessMessage').textContent='إعلانك محفوظ بانتظار الدفع. بعد تأكيد Stripe فقط سيصل للإدارة للمراجعة، ولا يظهر أو يُنشر قبل ذلك.';
     await showStripBilling(user.id);
+    if(billingEnabled){
+      try{await SaahlBilling.redirect(db,{kind:'strip',action:'checkout',id:createdAd.id});}
+      catch(paymentError){
+        document.getElementById('stripSuccessMessage').textContent='تعذر بدء الدفع. بقي إعلانك محفوظًا بانتظار الدفع ولم يُرسل للإدارة. استخدم زر «ادفع عبر Stripe» في قسم متابعة إعلانات الشريط.';
+        document.getElementById('stripBillingMessage').textContent=paymentError.message;
+      }
+    }else{
+      document.getElementById('stripSuccessMessage').textContent='حُفظ إعلانك بانتظار الدفع، ولم يُرسل للإدارة. الدفع متاح لحساب التجربة المحدد فقط حاليًا.';
+    }
 
   } catch(e) {
     errEl.textContent = 'تعذر حفظ الطلب للمراجعة: '+(e.message||String(e));
