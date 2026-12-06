@@ -34,12 +34,12 @@ try {
   page.on('pageerror',error=>transferErrors.push(error.message));
   await page.goto(origin+'kafala.html?release=20261206',{waitUntil:'domcontentloaded',timeout:25000});
   await page.getByRole('button',{name:'أضف عاملك للقائمة'}).click();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(()=>/الإجمالي/.test(document.getElementById('kafalaQuoteStatus')?.textContent||''),null,{timeout:12000});
   const transferForm=await page.evaluate(()=>({
     visible:document.getElementById('page-form')?.classList.contains('on'),
     quote:document.getElementById('kafalaQuoteStatus')?.textContent
   }));
-  const transferOkay=transferForm.visible===true;
+  const transferOkay=transferForm.visible===true&&transferForm.quote.includes('133');
   console.log(JSON.stringify({name:'kafala-add-button',...transferForm,errors:transferErrors,pass:transferOkay}));
   if(!transferOkay||transferErrors.length)errors++;
   await context.close();
