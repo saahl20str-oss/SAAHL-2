@@ -109,8 +109,8 @@
     el('formContent').style.display = '';
     el('formSuccess').classList.remove('show');
     message('kafalaFormTitle', editing ? 'تعديل الإعلان' : 'أضف عاملك للقائمة');
-    message('kafalaFormSubtitle', editing ? 'تراجع الإدارة التعديلات قبل نشرها.' : 'أدخل بيانات العامل واختر مدة العرض. يُنشر الإعلان بعد موافقة الإدارة.');
-    message('kafala-pay-btn', editing ? 'إرسال التعديل للمراجعة' : transferCheckoutEnabled ? 'حفظ ومتابعة الدفع' : 'إرسال الإعلان للمراجعة');
+    message('kafalaFormSubtitle', editing ? 'تراجع الإدارة التعديلات قبل نشرها.' : 'ادفع رسوم الإعلان عبر Stripe لإرساله إلى الإدارة للمراجعة. يبدأ عرض الإعلان بعد الاعتماد.');
+    message('kafala-pay-btn', editing ? 'إرسال التعديل للمراجعة' : 'ادفع وأرسل الإعلان للمراجعة');
     message('kafala-pay-msg', '');
   }
 
