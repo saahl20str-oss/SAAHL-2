@@ -394,7 +394,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
 </div><!-- /main -->
 
-<script src="saahl-billing.js?v=3"></script>
+<script src="saahl-billing.js?v=4"></script>
 <script>
 const SUPA_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPA_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -405,8 +405,10 @@ const db = createClient(SUPA_URL, SUPA_KEY);
 
 let selectedDays = 3;
 let billingEnabled=false;
+let stripBillingOwnerId=null;
 
 async function showStripBilling(ownerId){
+  stripBillingOwnerId=ownerId;
   const section=document.getElementById('stripBilling');
   const note=document.getElementById('stripBillingMessage');
   const list=document.getElementById('stripBillingList');
@@ -442,6 +444,9 @@ async function showStripBilling(ownerId){
     }
   }catch(error){note.textContent=error.message;}
 }
+window.addEventListener('saahl:billing-state-changed',event=>{
+  if(event.detail?.kind==='strip'&&stripBillingOwnerId)void showStripBilling(stripBillingOwnerId);
+});
 
 let selectedWorker=null,selectedOffice=null;
 

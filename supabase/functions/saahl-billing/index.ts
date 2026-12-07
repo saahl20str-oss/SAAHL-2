@@ -32,14 +32,14 @@ async function rpc(name: string, args: Record<string, unknown> = {}) {
   return res.json();
 }
 
-async function stripe(path: string, params?: URLSearchParams, requestKey?: string) {
+async function stripe(path: string, params?: URLSearchParams, requestKey?: string, method?: 'GET' | 'POST' | 'DELETE') {
   const headers = new Headers({
     Authorization: 'Bearer ' + stripeKey,
     'Stripe-Version': '2025-04-30.basil',
   });
   if (requestKey) headers.set('Idempotency-Key', requestKey);
   const res = await fetch('https://api.stripe.com/v1/' + path, {
-    method: params ? 'POST' : 'GET', headers, body: params,
+    method: method ?? (params ? 'POST' : 'GET'), headers, body: params,
   });
   if (!res.ok) throw new Error('Stripe request failed with status ' + res.status);
   return res.json();
@@ -66,6 +66,56 @@ async function applySubscription(subscriptionId: string, eventCreated: number, s
     p_status: subscription.status, p_trial_end: iso(subscription.trial_end),
     p_access_until: iso(periodEnd), p_event_created: eventCreated,
   });
+}
+
+async function reconcileAdPayment(order: Record<string, any>, session: Record<string, any>) {
+  if (!confirmedAdPayment(session, order, isLive)) return false;
+  const result = await rpc('saahl_billing_apply_ad', {
+    p_id: order.id, p_session: session.id, p_payment: session.payment_intent, p_amount: order.amount,
+  });
+  if (result === 'no_longer_eligible') {
+    await stripe('refunds', new URLSearchParams({ payment_intent: session.payment_intent }),
+      'saahl-refund-' + session.payment_intent);
+    return false;
+  }
+  if (result !== 'paid') throw new Error('Paid order did not reconcile');
+  return true;
+}
+
+async function cancelCheckout(order: Record<string, any>) {
+  if (!order || order.paid_at) return { paid: Boolean(order?.paid_at), cancelled: false };
+  if (!order.stripe_session_id) return { paid: false, cancelled: true };
+
+  const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
+  if (session.id !== order.stripe_session_id || session.metadata?.order_id !== order.id ||
+      session.livemode !== isLive) return { paid: false, cancelled: false, processing: true };
+
+  if (order.kind !== 'office' && await reconcileAdPayment(order, session)) {
+    return { paid: true, cancelled: false };
+  }
+  if (session.status === 'open') {
+    await stripe('checkout/sessions/' + encodeURIComponent(session.id) + '/expire', new URLSearchParams());
+    if (typeof session.payment_intent === 'string') {
+      const intent = await stripe('payment_intents/' + encodeURIComponent(session.payment_intent));
+      if (intent.status === 'requires_capture') {
+        await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
+      }
+    }
+    return { paid: false, cancelled: true };
+  }
+  if (session.status === 'expired') {
+    if (typeof session.payment_intent === 'string') {
+      const intent = await stripe('payment_intents/' + encodeURIComponent(session.payment_intent));
+      if (intent.status === 'requires_capture') {
+        await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
+      }
+    }
+    return { paid: false, cancelled: true };
+  }
+
+  // A completed but unpaid Checkout can still be settling with the issuer.
+  // Never create a second attempt or claim cancellation until Stripe resolves it.
+  return { paid: false, cancelled: false, processing: true };
 }
 
 async function webhook(request: Request) {
@@ -96,6 +146,17 @@ async function webhook(request: Request) {
         await stripe('refunds', new URLSearchParams({ payment_intent: object.payment_intent }), 'saahl-refund-' + object.payment_intent);
       } else if (result !== 'paid') {
         throw new Error('Paid order did not reconcile');
+      }
+    }
+  } else if (event.type === 'checkout.session.expired') {
+    const id = object.metadata?.order_id;
+    if (uuid.test(id ?? '')) {
+      const order = await rpc('saahl_billing_private_order', { p_id: id });
+      if (order && order.stripe_session_id === object.id && typeof object.payment_intent === 'string') {
+        const intent = await stripe('payment_intents/' + encodeURIComponent(object.payment_intent));
+        if (intent.livemode === isLive && intent.status === 'requires_capture') {
+          await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
+        }
       }
     }
   } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
@@ -158,7 +219,7 @@ Deno.serve(async request => {
     const payload = await request.json();
     const { action, kind, id, number, pin } = payload;
     if (!['office', 'strip', 'transfer'].includes(kind) ||
-        !['status', 'checkout', 'portal', 'strip-list', 'strip-extend'].includes(action)) return response({ error: 'invalid' }, 400);
+        !['status', 'checkout', 'cancel', 'portal', 'strip-list', 'strip-extend'].includes(action)) return response({ error: 'invalid' }, 400);
     const user = await getUser(request);
     if (kind !== 'transfer' && !user) return response({ error: 'unauthorized' }, 401);
     if (action === 'strip-list') {
@@ -182,9 +243,59 @@ Deno.serve(async request => {
     if (result.error) return response({ error: result.error }, 409);
     const order = result.order;
     if (action === 'status') {
-      return response({ amount: result.amount, canCheckout: result.can_checkout, paid: Boolean(order?.paid_at),
-        hasCustomer: Boolean(order?.stripe_subscription_id), subscription: order?.subscription_status,
-        trialUsed: Boolean(order?.trial_used), trialEnd: order?.trial_end, accessUntil: order?.access_until });
+      let paid = Boolean(order?.paid_at);
+      let liveSubscription: Record<string, any> | null = null;
+      if (!paid && order?.stripe_session_id && kind !== 'office') {
+        const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
+        paid = await reconcileAdPayment(order, session);
+      }
+      if (!paid && order?.stripe_session_id && kind === 'office' && !order.stripe_subscription_id) {
+        const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
+        if (session.status === 'complete' && session.mode === 'subscription' &&
+            session.client_reference_id === order.id && session.metadata?.order_id === order.id &&
+            session.customer === order.stripe_customer_id && typeof session.subscription === 'string') {
+          liveSubscription = await stripe('subscriptions/' + encodeURIComponent(session.subscription));
+          await applySubscription(session.subscription, Math.floor(Date.now() / 1000), session.id);
+        }
+      }
+      return response({ amount: result.amount, canCheckout: result.can_checkout, paid,
+        hasSession: Boolean(order?.stripe_session_id),
+        hasCustomer: Boolean(order?.stripe_subscription_id || liveSubscription),
+        subscription: liveSubscription?.status ?? order?.subscription_status,
+        trialUsed: Boolean(order?.trial_used || liveSubscription), trialEnd: liveSubscription?.trial_end
+          ? new Date(liveSubscription.trial_end * 1000).toISOString() : order?.trial_end,
+        accessUntil: liveSubscription?.items?.data?.[0]?.current_period_end
+          ? new Date(liveSubscription.items.data[0].current_period_end * 1000).toISOString() : order?.access_until });
+    }
+    if (action === 'cancel') {
+      let cancellation;
+      if (kind === 'office' && order?.stripe_session_id) {
+        const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
+        if (session.status === 'open' && session.metadata?.order_id === order.id &&
+            session.client_reference_id === order.id && session.customer === order.stripe_customer_id && session.livemode === isLive) {
+          await stripe('checkout/sessions/' + encodeURIComponent(session.id) + '/expire', new URLSearchParams());
+          cancellation = { paid: false, cancelled: true };
+        } else if (session.status === 'complete' && session.mode === 'subscription' &&
+            session.metadata?.order_id === order.id && session.client_reference_id === order.id &&
+            session.customer === order.stripe_customer_id && session.livemode === isLive &&
+            typeof session.subscription === 'string') {
+          const subscription = await stripe('subscriptions/' + encodeURIComponent(session.subscription));
+          if (subscription.metadata?.order_id === order.id && subscription.customer === order.stripe_customer_id &&
+              subscription.livemode === isLive && subscription.status === 'trialing' &&
+              Number(subscription.trial_end) > Math.floor(Date.now() / 1000)) {
+            await stripe('subscriptions/' + encodeURIComponent(subscription.id), undefined, undefined, 'DELETE');
+            await applySubscription(subscription.id, Math.floor(Date.now() / 1000), session.id);
+            cancellation = { paid: false, cancelled: true };
+          } else {
+            cancellation = { paid: false, cancelled: false, processing: true };
+          }
+        } else {
+          cancellation = { paid: false, cancelled: session.status === 'expired' };
+        }
+      } else {
+        cancellation = await cancelCheckout(order);
+      }
+      return response(cancellation, cancellation.processing ? 409 : 200);
     }
     if (action === 'portal') {
       if (kind !== 'office' || !order?.stripe_subscription_id) return response({ error: 'unavailable' }, 409);

@@ -215,7 +215,12 @@
     const args={kind:'transfer',number:session.number,pin:session.pin};
     try{
       const result=await SaahlBilling.call(_db,{...args,action:'status'});
-      if(owner!==session||!result.canCheckout||result.paid)return;
+      if(owner!==session||!result.canCheckout)return;
+      if(result.paid){
+        const refreshed=await manage(session.number,session.pin,'open');
+        if(owner===session)showOwner(refreshed);
+        return;
+      }
       status.hidden=false;
       status.textContent=(session.data.status==='approved'?'تم اعتماد الإعلان. ':'سيُراجع الإعلان بعد تأكيد الدفعة. ')+
         'إجمالي الإعلان '+result.amount/100+' درهمًا.';
@@ -405,6 +410,9 @@
       if(owner===session)message('ownerMessage',error.message);
     } finally {button.disabled=false;}
   };
+  window.addEventListener('saahl:billing-state-changed', event => {
+    if(event.detail?.kind==='transfer'&&owner)void el('ownerRefresh').click();
+  });
   el('ownerEdit').onclick = () => {
     setOwnerForm(true);
     fillFields(owner.data.fields);
@@ -493,6 +501,7 @@
 
   const declarationIds = ['agreeWorker','agreeSponsor','agreeAccuracy','agreeTerms','agreePrivacy'];
   window.processPayment = async () => {
+    let paymentWindow = null;
     const msg = 'kafala-pay-msg';
     if (!validateForm()) return message(msg, 'أكمل الحقول المطلوبة.');
     const session = editingKafala ? owner : null;
@@ -514,6 +523,7 @@
       whatsappConsent.focus();
       return;
     }
+    if (!session) paymentWindow = SaahlBilling.prepareCheckoutTab();
     const button = el('kafala-pay-btn');
     button.disabled = true;
     message(msg, 'جارٍ الحفظ…');
@@ -562,12 +572,17 @@
         message('trackingCopyStatus', '');
         window.scrollTo({top: 0, behavior: 'smooth'});
         try{
+          SaahlBilling.paymentTab = paymentWindow;
           await SaahlBilling.redirect(_db,{kind:'transfer',action:'checkout',number:submittedNumber,pin});
         }catch(error){
           message('kafalaSavedPaymentStatus','حُفظ الطلب بانتظار الدفع ولم يُرسل للمراجعة. أكمل الدفع من «إدارة إعلاني» بالرقم والرمز، أو سجّل الدخول بحساب التجربة إذا ظهرت رسالة تعذّر الدفع.');
         }
       }
-    } catch (error) { message(msg, error.message); }
+    } catch (error) {
+      if(paymentWindow&&!paymentWindow.closed&&paymentWindow.location.href==='about:blank')paymentWindow.close();
+      SaahlBilling.paymentTab=null;
+      message(msg, error.message);
+    }
     finally { button.disabled = false; }
   };
 
