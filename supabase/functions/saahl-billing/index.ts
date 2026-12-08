@@ -1,4 +1,4 @@
-import { billingSite, checkoutParameters, confirmedAdAuthorization, confirmedAdPayment, officeTrialEnd, OFFICE_MONTHLY_FILS, verifyStripeEvent } from './stripe.mjs';
+import { billingSite, checkoutParameters, confirmedAdAuthorization, confirmedAdCapture, confirmedAdPayment, officeTrialEnd, OFFICE_MONTHLY_FILS, verifyStripeEvent } from './stripe.mjs';
 
 const project = Deno.env.get('SUPABASE_URL') ?? '';
 const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -70,6 +70,8 @@ async function applySubscription(subscriptionId: string, eventCreated: number, s
 
 async function reconcileAdPayment(order: Record<string, any>, session: Record<string, any>) {
   if (!confirmedAdPayment(session, order, isLive)) return false;
+  const intent = await stripe('payment_intents/' + encodeURIComponent(session.payment_intent));
+  if (!confirmedAdCapture(session, order, intent, isLive)) return false;
   const result = await rpc('saahl_billing_apply_ad', {
     p_id: order.id, p_session: session.id, p_payment: session.payment_intent, p_amount: order.amount,
   });
@@ -150,7 +152,9 @@ async function webhook(request: Request) {
           object.client_reference_id === id && typeof object.subscription === 'string') {
         await applySubscription(object.subscription, event.created, object.id);
       }
-    } else if (confirmedAdPayment(object, order, isLive)) {
+    } else if (confirmedAdPayment(object, order, isLive) &&
+        confirmedAdCapture(object, order,
+          await stripe('payment_intents/' + encodeURIComponent(object.payment_intent)), isLive)) {
       const result = await rpc('saahl_billing_apply_ad', {
         p_id: id, p_session: object.id, p_payment: object.payment_intent, p_amount: order.amount,
       });

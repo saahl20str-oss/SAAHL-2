@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { billingSite, officeTrialEnd, checkoutParameters, confirmedAdAuthorization, confirmedAdPayment, verifyStripeEvent } from '../supabase/functions/saahl-billing/stripe.mjs';
+import { billingSite, officeTrialEnd, checkoutParameters, confirmedAdAuthorization, confirmedAdCapture, confirmedAdPayment, verifyStripeEvent } from '../supabase/functions/saahl-billing/stripe.mjs';
 
 test('office trial uses two calendar months in the UAE', () => {
   assert.equal(officeTrialEnd(new Date('2027-01-31T01:15:00Z')), Date.parse('2027-03-31T01:15:00Z') / 1000);
@@ -41,6 +41,10 @@ test('an authorized card is not treated as paid until explicit capture', () => {
   assert.equal(confirmedAdPayment(session,order,true),false);
   assert.equal(confirmedAdAuthorization(session,order,{...intent,status:'succeeded'},true),false);
   assert.equal(confirmedAdAuthorization(session,order,{...intent,amount:2000},true),false);
+  const capturedSession={...session,payment_status:'paid'};
+  assert.equal(confirmedAdCapture(capturedSession,order,{...intent,status:'succeeded',amount_received:1900},true),true);
+  assert.equal(confirmedAdCapture(capturedSession,order,intent,true),false);
+  assert.equal(confirmedAdCapture(capturedSession,order,{...intent,status:'succeeded',amount_received:2000},true),false);
 });
 
 test('Stripe webhook requires an intact body, a valid signature and a recent timestamp', async () => {

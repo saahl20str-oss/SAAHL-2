@@ -81,6 +81,12 @@ export function confirmedAdAuthorization(session, order, intent, live) {
     intent.metadata?.order_id === order.id;
 }
 
+export function confirmedAdCapture(session, order, intent, live) {
+  return confirmedAdPayment(session, order, live) && intent.id === session.payment_intent &&
+    intent.livemode === live && intent.status === 'succeeded' && intent.amount_received === order.amount &&
+    intent.currency === 'aed' && (!intent.metadata?.order_id || intent.metadata.order_id === order.id);
+}
+
 export async function verifyStripeEvent(raw, header, secret, nowSeconds) {
   const parts = header.split(',').map(part => part.trim().split('=', 2));
   const timestamp = parts.find(([key]) => key === 't')?.[1] ?? '';
