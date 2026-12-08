@@ -104,3 +104,15 @@ window.SaahlBilling = {
     return this.paymentTab;
   }
 };
+
+if(new URLSearchParams(location.search).get('billing')==='return'){
+  window.addEventListener('DOMContentLoaded',()=>{
+    const notice=document.createElement('aside');
+    notice.setAttribute('role','status');
+    notice.style.cssText='position:fixed;z-index:99999;inset:16px 16px auto 16px;max-width:620px;margin:auto;background:#171717;color:#fff;border:1px solid #c9a84c;border-radius:12px;padding:14px 16px;box-shadow:0 10px 32px #0004;font:600 14px/1.7 system-ui,sans-serif';
+    notice.textContent=location.pathname.endsWith('office.html')
+      ?'تم الرجوع من Stripe. راجع حالة اشتراك المكتب في هذه الصفحة.'
+      :'تم التحقق من البطاقة فقط؛ لم يتم التحصيل النهائي بعد. ارجع إلى النافذة التي بدأت منها الدفع واضغط «تأكيد الدفع وإرسال الإعلان»، أو «إلغاء الدفع». لا تكرر العملية.';
+    document.body.append(notice);
+  });
+}
