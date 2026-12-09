@@ -85,6 +85,22 @@ async function reconcileAdPayment(order: Record<string, any>, session: Record<st
   return true;
 }
 
+// Release authorizations created by the previous manual-capture checkout flow.
+// New checkout sessions use automatic capture and never enter this path.
+async function cancelLegacyAuthorization(order: Record<string, any>, session: Record<string, any>) {
+  if (!order || order.kind === 'office' || session.status !== 'complete' ||
+      typeof session.payment_intent !== 'string') return false;
+  const intent = await stripe('payment_intents/' + encodeURIComponent(session.payment_intent));
+  if (intent.livemode !== isLive || intent.capture_method !== 'manual' ||
+      intent.currency !== 'aed' || intent.amount !== order.amount ||
+      intent.metadata?.order_id !== order.id) return false;
+  if (intent.status === 'requires_capture') {
+    await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
+    return true;
+  }
+  return intent.status === 'canceled';
+}
+
 async function cancelCheckout(order: Record<string, any>) {
   if (!order || order.paid_at) return { paid: Boolean(order?.paid_at), cancelled: false };
   if (!order.stripe_session_id) return { paid: false, cancelled: true };
@@ -96,14 +112,17 @@ async function cancelCheckout(order: Record<string, any>) {
   if (order.kind !== 'office' && await reconcileAdPayment(order, session)) {
     return { paid: true, cancelled: false };
   }
+  if (await cancelLegacyAuthorization(order, session)) {
+    return { paid: false, cancelled: true, authorizationReleased: true };
+  }
   if (session.status === 'open') {
     await stripe('checkout/sessions/' + encodeURIComponent(session.id) + '/expire', new URLSearchParams());
     return { paid: false, cancelled: true };
   }
   if (session.status === 'expired') return { paid: false, cancelled: true };
 
-  // A completed but unpaid Checkout can still be settling with the issuer.
-  // Never create a second attempt or claim cancellation until Stripe resolves it.
+  // A completed automatic-capture Checkout may still be settling with the
+  // issuer. Never start a second attempt or claim cancellation until resolved.
   return { paid: false, cancelled: false, processing: true };
 }
 
@@ -134,6 +153,13 @@ async function webhook(request: Request) {
     const id = object.metadata?.order_id;
     if (uuid.test(id ?? '')) {
       const order = await rpc('saahl_billing_private_order', { p_id: id });
+      if (order && typeof object.payment_intent === 'string' && order.stripe_session_id === object.id) {
+        const intent = await stripe('payment_intents/' + encodeURIComponent(object.payment_intent));
+        if (intent.livemode === isLive && intent.capture_method === 'manual' && intent.status === 'requires_capture' &&
+            intent.metadata?.order_id === order.id && intent.amount === order.amount && intent.currency === 'aed') {
+          await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
+        }
+      }
       if (order?.stripe_session_id === object.id && order.paid_at) return response({ received: true });
     }
   } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
@@ -153,7 +179,13 @@ async function startCheckout(order: Record<string, any>, user: { email?: string 
     if (previous.status === 'open' && previous.url) return response({ url: previous.url });
     const endedSubscription = order.kind === 'office' && order.stripe_subscription_id &&
       ['canceled', 'incomplete_expired'].includes(order.subscription_status);
-    if (previous.status !== 'expired' && !endedSubscription) return response({ error: 'processing' }, 409);
+    let releasedLegacyAuthorization=false;
+    if(previous.status==='complete'&&order.kind!=='office'&&typeof previous.payment_intent==='string'){
+      const intent=await stripe('payment_intents/'+encodeURIComponent(previous.payment_intent));
+      releasedLegacyAuthorization=intent.livemode===isLive&&intent.capture_method==='manual'&&
+        intent.status==='canceled'&&intent.amount===order.amount&&intent.currency==='aed'&&intent.metadata?.order_id===order.id;
+    }
+    if (previous.status !== 'expired' && !endedSubscription && !releasedLegacyAuthorization) return response({ error: 'processing' }, 409);
   }
   const checkoutExpires = (row: Record<string, any>) => Math.floor(Date.parse(row.attempt_started_at) / 1000) + 7200;
   if (order.stripe_session_id || checkoutExpires(order) < Math.floor(Date.now() / 1000) + 1860) {
