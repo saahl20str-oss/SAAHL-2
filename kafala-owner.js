@@ -501,7 +501,6 @@
 
   const declarationIds = ['agreeWorker','agreeSponsor','agreeAccuracy','agreeTerms','agreePrivacy'];
   window.processPayment = async () => {
-    let paymentWindow = null;
     const msg = 'kafala-pay-msg';
     if (!validateForm()) return message(msg, 'أكمل الحقول المطلوبة.');
     const session = editingKafala ? owner : null;
@@ -523,7 +522,6 @@
       whatsappConsent.focus();
       return;
     }
-    if (!session) paymentWindow = SaahlBilling.prepareCheckoutTab();
     const button = el('kafala-pay-btn');
     button.disabled = true;
     message(msg, 'جارٍ الحفظ…');
@@ -572,15 +570,12 @@
         message('trackingCopyStatus', '');
         window.scrollTo({top: 0, behavior: 'smooth'});
         try{
-          SaahlBilling.paymentTab = paymentWindow;
           await SaahlBilling.redirect(_db,{kind:'transfer',action:'checkout',number:submittedNumber,pin});
         }catch(error){
-          message('kafalaSavedPaymentStatus','حُفظ الطلب بانتظار الدفع ولم يُرسل للمراجعة. أكمل الدفع من «إدارة إعلاني» بالرقم والرمز، أو سجّل الدخول بحساب التجربة إذا ظهرت رسالة تعذّر الدفع.');
+          message('kafalaSavedPaymentStatus','حُفظ الطلب بانتظار الدفع ولم يُرسل للمراجعة. يمكنك استكمال الدفع للطلب نفسه من «إدارة إعلاني». '+(error.message||''));
         }
       }
     } catch (error) {
-      if(paymentWindow&&!paymentWindow.closed&&paymentWindow.location.href==='about:blank')paymentWindow.close();
-      SaahlBilling.paymentTab=null;
       message(msg, error.message);
     }
     finally { button.disabled = false; }

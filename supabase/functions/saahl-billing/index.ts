@@ -1,4 +1,4 @@
-import { billingSite, checkoutParameters, confirmedAdAuthorization, confirmedAdCapture, confirmedAdPayment, officeTrialEnd, OFFICE_MONTHLY_FILS, verifyStripeEvent } from './stripe.mjs';
+import { billingSite, checkoutParameters, confirmedAdPayment, officeTrialEnd, OFFICE_MONTHLY_FILS, verifyStripeEvent } from './stripe.mjs';
 
 const project = Deno.env.get('SUPABASE_URL') ?? '';
 const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -71,7 +71,8 @@ async function applySubscription(subscriptionId: string, eventCreated: number, s
 async function reconcileAdPayment(order: Record<string, any>, session: Record<string, any>) {
   if (!confirmedAdPayment(session, order, isLive)) return false;
   const intent = await stripe('payment_intents/' + encodeURIComponent(session.payment_intent));
-  if (!confirmedAdCapture(session, order, intent, isLive)) return false;
+  if (intent.livemode !== isLive || intent.status !== 'succeeded' || intent.amount_received !== order.amount ||
+      intent.currency !== 'aed' || intent.metadata?.order_id !== order.id) return false;
   const result = await rpc('saahl_billing_apply_ad', {
     p_id: order.id, p_session: session.id, p_payment: session.payment_intent, p_amount: order.amount,
   });
@@ -82,24 +83,6 @@ async function reconcileAdPayment(order: Record<string, any>, session: Record<st
   }
   if (result !== 'paid') throw new Error('Paid order did not reconcile');
   return true;
-}
-
-async function authorizedAdPayment(order: Record<string, any>, session: Record<string, any>) {
-  if (!order || order.kind === 'office' || typeof session.payment_intent !== 'string') return null;
-  const intent = await stripe('payment_intents/' + encodeURIComponent(session.payment_intent));
-  if (!confirmedAdAuthorization(session, order, intent, isLive)) return null;
-  return intent;
-}
-
-async function cancelUncapturedIntent(intentId: string) {
-  const intent = await stripe('payment_intents/' + encodeURIComponent(intentId));
-  if (intent.livemode !== isLive) return false;
-  if (intent.status === 'requires_capture' || intent.status === 'requires_action' ||
-      intent.status === 'requires_confirmation' || intent.status === 'requires_payment_method') {
-    await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
-    return true;
-  }
-  return intent.status === 'canceled';
 }
 
 async function cancelCheckout(order: Record<string, any>) {
@@ -113,19 +96,11 @@ async function cancelCheckout(order: Record<string, any>) {
   if (order.kind !== 'office' && await reconcileAdPayment(order, session)) {
     return { paid: true, cancelled: false };
   }
-  if (order.kind !== 'office' && session.status === 'complete' && typeof session.payment_intent === 'string') {
-    const intent = await authorizedAdPayment(order, session);
-    if (intent && await cancelUncapturedIntent(intent.id)) return { paid: false, cancelled: true, authorizationReleased: true };
-  }
   if (session.status === 'open') {
     await stripe('checkout/sessions/' + encodeURIComponent(session.id) + '/expire', new URLSearchParams());
-    if (typeof session.payment_intent === 'string') await cancelUncapturedIntent(session.payment_intent);
     return { paid: false, cancelled: true };
   }
-  if (session.status === 'expired') {
-    if (typeof session.payment_intent === 'string') await cancelUncapturedIntent(session.payment_intent);
-    return { paid: false, cancelled: true };
-  }
+  if (session.status === 'expired') return { paid: false, cancelled: true };
 
   // A completed but unpaid Checkout can still be settling with the issuer.
   // Never create a second attempt or claim cancellation until Stripe resolves it.
@@ -152,28 +127,14 @@ async function webhook(request: Request) {
           object.client_reference_id === id && typeof object.subscription === 'string') {
         await applySubscription(object.subscription, event.created, object.id);
       }
-    } else if (confirmedAdPayment(object, order, isLive) &&
-        confirmedAdCapture(object, order,
-          await stripe('payment_intents/' + encodeURIComponent(object.payment_intent)), isLive)) {
-      const result = await rpc('saahl_billing_apply_ad', {
-        p_id: id, p_session: object.id, p_payment: object.payment_intent, p_amount: order.amount,
-      });
-      if (result === 'no_longer_eligible') {
-        await stripe('refunds', new URLSearchParams({ payment_intent: object.payment_intent }), 'saahl-refund-' + object.payment_intent);
-      } else if (result !== 'paid') {
-        throw new Error('Paid order did not reconcile');
-      }
+    } else if (confirmedAdPayment(object, order, isLive)) {
+      if (!await reconcileAdPayment(order, object)) throw new Error('Paid order did not reconcile');
     }
   } else if (event.type === 'checkout.session.expired') {
     const id = object.metadata?.order_id;
     if (uuid.test(id ?? '')) {
       const order = await rpc('saahl_billing_private_order', { p_id: id });
-      if (order && order.stripe_session_id === object.id && typeof object.payment_intent === 'string') {
-        const intent = await stripe('payment_intents/' + encodeURIComponent(object.payment_intent));
-        if (intent.livemode === isLive && intent.status === 'requires_capture') {
-          await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/cancel', new URLSearchParams());
-        }
-      }
+      if (order?.stripe_session_id === object.id && order.paid_at) return response({ received: true });
     }
   } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
     if (typeof object.id === 'string') await applySubscription(object.id, event.created, null);
@@ -235,7 +196,7 @@ Deno.serve(async request => {
     const payload = await request.json();
     const { action, kind, id, number, pin } = payload;
     if (!['office', 'strip', 'transfer'].includes(kind) ||
-        !['status', 'checkout', 'confirm', 'cancel', 'portal', 'strip-list', 'strip-extend'].includes(action)) return response({ error: 'invalid' }, 400);
+        !['status', 'checkout', 'cancel', 'portal', 'strip-list', 'strip-extend'].includes(action)) return response({ error: 'invalid' }, 400);
     const user = await getUser(request);
     if (kind !== 'transfer' && !user) return response({ error: 'unauthorized' }, 401);
     if (action === 'strip-list') {
@@ -260,12 +221,10 @@ Deno.serve(async request => {
     const order = result.order;
     if (action === 'status') {
       let paid = Boolean(order?.paid_at);
-      let authorized = false;
       let liveSubscription: Record<string, any> | null = null;
       if (!paid && order?.stripe_session_id && kind !== 'office') {
         const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
         paid = await reconcileAdPayment(order, session);
-        if (!paid) authorized = Boolean(await authorizedAdPayment(order, session));
       }
       if (!paid && order?.stripe_session_id && kind === 'office' && !order.stripe_subscription_id) {
         const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
@@ -276,7 +235,7 @@ Deno.serve(async request => {
           await applySubscription(session.subscription, Math.floor(Date.now() / 1000), session.id);
         }
       }
-      return response({ amount: result.amount, canCheckout: result.can_checkout, paid, authorized,
+      return response({ amount: result.amount, canCheckout: result.can_checkout, paid,
         hasSession: Boolean(order?.stripe_session_id),
         hasCustomer: Boolean(order?.stripe_subscription_id || liveSubscription),
         subscription: liveSubscription?.status ?? order?.subscription_status,
@@ -284,20 +243,6 @@ Deno.serve(async request => {
           ? new Date(liveSubscription.trial_end * 1000).toISOString() : order?.trial_end,
         accessUntil: liveSubscription?.items?.data?.[0]?.current_period_end
           ? new Date(liveSubscription.items.data[0].current_period_end * 1000).toISOString() : order?.access_until });
-    }
-    if (action === 'confirm') {
-      if (kind === 'office' || !order || order.paid_at || !order.stripe_session_id) return response({ error: 'unavailable' }, 409);
-      const session = await stripe('checkout/sessions/' + encodeURIComponent(order.stripe_session_id));
-      const intent = await authorizedAdPayment(order, session);
-      if (!intent) {
-        if (await reconcileAdPayment(order, session)) return response({ paid: true });
-        return response({ error: 'not_authorized' }, 409);
-      }
-      await stripe('payment_intents/' + encodeURIComponent(intent.id) + '/capture', new URLSearchParams(),
-        'saahl-capture-' + intent.id);
-      const capturedSession = await stripe('checkout/sessions/' + encodeURIComponent(session.id));
-      if (!await reconcileAdPayment(order, capturedSession)) return response({ error: 'processing' }, 409);
-      return response({ paid: true });
     }
     if (action === 'cancel') {
       let cancellation;

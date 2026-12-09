@@ -394,7 +394,7 @@ body{font-family:'Tajawal',Arial,sans-serif;background:var(--bg);color:var(--tex
 
 </div><!-- /main -->
 
-<script src="saahl-billing.js?v=7"></script>
+<script src="saahl-billing.js?v=8"></script>
 <script>
 const SUPA_URL = 'https://hkfxikmpfgixrbrboxeb.supabase.co';
 const SUPA_KEY = 'sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
@@ -414,10 +414,24 @@ async function showStripBilling(ownerId){
   const list=document.getElementById('stripBillingList');
   section.hidden=false;
   try{
-    const {data:ads,error}=await db.from('strip_ads').select('id,ad_topic,amount,status')
+    let {data:ads,error}=await db.from('strip_ads').select('id,ad_topic,amount,status')
       .eq('owner_id',ownerId).eq('placement','strip').is('archived_with_office',null)
       .order('created_at',{ascending:false}).limit(50);
     if(error)throw error;
+    if(['return','cancelled'].includes(new URLSearchParams(location.search).get('billing'))){
+      for(const ad of ads.filter(item=>item.status==='awaiting_payment').slice(0,3)){
+        for(let attempt=0;attempt<8;attempt++){
+          const state=await SaahlBilling.call(db,{kind:'strip',action:'status',id:ad.id});
+          if(state.paid)break;
+          await new Promise(resolve=>setTimeout(resolve,1500));
+        }
+      }
+      const refreshed=await db.from('strip_ads').select('id,ad_topic,amount,status')
+        .eq('owner_id',ownerId).eq('placement','strip').is('archived_with_office',null)
+        .order('created_at',{ascending:false}).limit(50);
+      if(refreshed.error)throw refreshed.error;
+      ads=refreshed.data;
+    }
     list.replaceChildren();
     note.textContent=ads.length?'':'تظهر نتيجة المراجعة هنا.';
     if(new URLSearchParams(location.search).get('billing')==='cancelled'){

@@ -52,9 +52,9 @@ export function checkoutParameters(order, site, monthlyPrice) {
     params.set('subscription_data[metadata][order_id]', order.id);
     if (order.trialEnd) params.set('subscription_data[trial_end]', String(order.trialEnd));
   } else {
-    // Authorize the card first. The platform captures only after the customer
-    // explicitly confirms on SAAHL+; closing Checkout must never charge by itself.
-    params.set('payment_intent_data[capture_method]', 'manual');
+    // Stripe Checkout uses automatic capture: completing the card/3DS flow is
+    // the customer's payment confirmation. Leaving Checkout before completion
+    // does not charge; a completed payment is reconciled by webhook/status.
     params.set('payment_intent_data[metadata][order_id]', order.id);
     params.set('line_items[0][price_data][currency]', 'aed');
     params.set('line_items[0][price_data][unit_amount]', String(order.amount));
@@ -70,21 +70,6 @@ export function confirmedAdPayment(session, order, live) {
     session.currency === 'aed' && session.amount_total === order.amount &&
     session.metadata?.order_id === order.id && session.client_reference_id === order.id &&
     typeof session.payment_intent === 'string' && session.payment_intent.startsWith('pi_');
-}
-
-export function confirmedAdAuthorization(session, order, intent, live) {
-  return session.livemode === live && session.status === 'complete' && session.mode === 'payment' &&
-    session.payment_status !== 'paid' && session.currency === 'aed' && session.amount_total === order.amount &&
-    session.metadata?.order_id === order.id && session.client_reference_id === order.id &&
-    session.payment_intent === intent.id && intent.livemode === live && intent.status === 'requires_capture' &&
-    intent.capture_method === 'manual' && intent.currency === 'aed' && intent.amount === order.amount &&
-    intent.metadata?.order_id === order.id;
-}
-
-export function confirmedAdCapture(session, order, intent, live) {
-  return confirmedAdPayment(session, order, live) && intent.id === session.payment_intent &&
-    intent.livemode === live && intent.status === 'succeeded' && intent.amount_received === order.amount &&
-    intent.currency === 'aed' && (!intent.metadata?.order_id || intent.metadata.order_id === order.id);
 }
 
 export async function verifyStripeEvent(raw, header, secret, nowSeconds) {
