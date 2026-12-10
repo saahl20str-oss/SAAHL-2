@@ -174,6 +174,7 @@ body.admin-menu-open{overflow:hidden}
 #pg-ads .admin-ad-history-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bl);color:var(--text);font:600 12px 'Cairo',sans-serif;text-align:right;cursor:pointer}
 #pg-ads .admin-ad-history-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
 #pg-ads .admin-ad-history-list{display:grid;gap:8px}
+#pg-ads .admin-ad-history-list[hidden]{display:none!important}
 #pg-ads .admin-ad-history-entry{padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--white)}
 #pg-ads .admin-ad-history-entry strong{display:block;font-size:12px;line-height:1.7}
 #pg-ads .admin-ad-history-entry time{display:block;margin-top:2px;color:var(--muted);font-size:11px}
@@ -1554,14 +1555,16 @@ function showSaahl2WorkerPreview(ad,parsed){
 }
 let adsLoadRequest=0;
 const adminStripRevisionEventsByAd=new Map();
+let adminStripRevisionHistoryError='';
 async function loadAdminStripRevisionHistory(ads){
  adminStripRevisionEventsByAd.clear();
+ adminStripRevisionHistoryError='';
  const ids=ads.map(ad=>ad.id).filter(Boolean);
  if(!ids.length)return;
  const {data,error}=await db.from('strip_ad_revision_events')
   .select('id,strip_ad_id,actor_kind,event_type,note,changes,created_at')
   .in('strip_ad_id',ids).order('created_at',{ascending:true}).limit(1000);
- if(error)return;
+ if(error){adminStripRevisionHistoryError=error.message||'تعذر تحميل سجل الملاحظات.';return;}
  for(const event of data||[]){
   if(!adminStripRevisionEventsByAd.has(event.strip_ad_id))adminStripRevisionEventsByAd.set(event.strip_ad_id,[]);
   adminStripRevisionEventsByAd.get(event.strip_ad_id).push(event);
@@ -1570,13 +1573,14 @@ async function loadAdminStripRevisionHistory(ads){
 function appendAdminAdRevisionHistory(ad,card){
  const saved=adminStripRevisionEventsByAd.get(ad.id)||[];
  const entries=saved.length?saved:(ad.admin_note?[{id:'legacy-'+ad.id,event_type:'revision_requested',note:ad.admin_note,changes:{},created_at:null}]:[]);
- if(!entries.length)return;
  const wrap=document.createElement('section');wrap.className='admin-ad-history';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-ad-history-toggle';toggle.setAttribute('aria-expanded','false');
  const label=document.createElement('span');label.textContent='سجل ملاحظات الإعلان';
  const count=document.createElement('span');count.className='admin-ad-history-count';count.textContent=entries.length>99?'99+':String(entries.length);
  toggle.append(label,count);
  const list=document.createElement('div');list.className='admin-ad-history-list';list.hidden=true;
+ if(adminStripRevisionHistoryError){const error=document.createElement('p');error.textContent='تعذر تحميل سجل الملاحظات الآن. حدّث القائمة وحاول مرة أخرى.';list.append(error);}
+ else if(!entries.length){const empty=document.createElement('p');empty.textContent='لا توجد ملاحظات مسجلة لهذا الإعلان حتى الآن.';list.append(empty);}
  const eventNames={revision_requested:'طلب تعديل من الإدارة',revision_submitted:'إعادة إرسال التعديل من المعلن'};
  const changeNames={advertiser_name:'اسم المعلن',phone:'رقم الهاتف',whatsapp:'واتساب',ad_topic:'عنوان الإعلان',ad_details:'تفاصيل الإعلان'};
  const dateFormat=new Intl.DateTimeFormat('ar-AE',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dubai'});
