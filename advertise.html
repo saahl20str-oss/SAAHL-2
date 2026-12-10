@@ -423,21 +423,50 @@ async function loadStripAdsManager(ownerId){
   list.replaceChildren();
   status.textContent='جارٍ تحميل إعلاناتك…';
   const {data,error}=await db.from('strip_ads')
-    .select('id,ad_topic,amount,days,status,created_at,starts_at,expires_at')
+    .select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,worker_photo_url,amount,days,status,admin_note,created_at,starts_at,expires_at')
     .eq('owner_id',ownerId).eq('placement','strip').is('archived_with_office',null)
     .order('created_at',{ascending:false}).limit(50);
   if(error){status.textContent='تعذّر تحميل الإعلانات. حدّث الصفحة وحاول مرة أخرى.';return;}
   if(!data?.length){status.textContent='لا توجد إعلانات مسجلة لهذا الحساب حتى الآن.';return;}
   status.textContent='تظهر هنا حالة الإعلان ومدة عرضه بعد الدفع والاعتماد.';
-  const labels={awaiting_payment:'بانتظار الدفع',pending:'مدفوع · بانتظار المراجعة',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'};
+  const labels={awaiting_payment:'بانتظار الدفع',pending:'مدفوع · بانتظار المراجعة',changes_requested:'مطلوب تعديل',approved:'معتمد',active:'نشط',rejected:'مرفوض',expired:'منتهٍ'};
   for(const ad of data){
     const card=document.createElement('article');
     card.style.cssText='border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#fff';
     const title=document.createElement('strong');title.textContent=ad.ad_topic||'إعلان الشريط';
     const detail=document.createElement('p');detail.style.cssText='margin-top:6px;color:#64748b;font-size:13px;line-height:1.8';
     detail.textContent=(labels[ad.status]||ad.status)+' · '+ad.amount+' درهمًا · '+ad.days+' يومًا · تاريخ الطلب: '+formatStripDate(ad.created_at)+' · بداية العرض: '+(ad.starts_at?formatStripDate(ad.starts_at):'بعد الاعتماد')+' · الانتهاء: '+(ad.expires_at?formatStripDate(ad.expires_at):'بعد النشر');
-    card.append(title,detail);list.append(card);
+    card.append(title,detail);
+    if(ad.worker_photo_url){const image=document.createElement('img');image.src=ad.worker_photo_url;image.alt='صورة الإعلان';image.loading='lazy';image.style.cssText='display:block;max-width:180px;max-height:140px;object-fit:cover;border-radius:10px;margin-top:10px';card.append(image);}
+    if(ad.admin_note){const note=document.createElement('p');note.style.cssText='margin:10px 0;padding:10px;border-radius:8px;background:#fff7df;color:#754c00;line-height:1.8';note.textContent='ملاحظة الإدارة: '+ad.admin_note;card.append(note);}
+    if(ad.status==='changes_requested')card.append(buildStripRevisionForm(ad,ownerId));
+    list.append(card);
   }
+}
+function buildStripRevisionForm(ad,ownerId){
+  const form=document.createElement('form');form.style.cssText='display:grid;gap:10px;margin-top:12px';
+  const addField=(labelText,value,multiline=false)=>{
+    const label=document.createElement('label');label.textContent=labelText;label.style.cssText='display:grid;gap:5px;font-size:13px';
+    const input=document.createElement(multiline?'textarea':'input');if(!multiline)input.type='text';input.value=value||'';input.required=labelText!=='واتساب';input.maxLength=multiline?650:120;input.style.cssText='width:100%;padding:10px;border:1px solid #d5d0c5;border-radius:8px;font:inherit';label.append(input);form.append(label);return input;
+  };
+  const name=addField('اسم المعلن',ad.advertiser_name);
+  const phone=addField('رقم الهاتف',ad.phone);
+  const whatsapp=addField('واتساب',ad.whatsapp);
+  const topic=addField('عنوان الإعلان',ad.ad_topic);
+  const details=addField('تفاصيل الإعلان',ad.ad_details,true);
+  const message=document.createElement('p');message.setAttribute('role','status');message.style.cssText='margin:0;font-size:13px';
+  const send=document.createElement('button');send.type='submit';send.className='home-btn';send.textContent='إعادة إرسال التعديل للمراجعة';
+  form.append(message,send);
+  form.onsubmit=async event=>{
+    event.preventDefault();send.disabled=true;message.textContent='جارٍ إرسال التعديل…';
+    const {data,error}=await db.rpc('saahl2_owner_resubmit_strip_ad',{p_id:ad.id,p_name:name.value.trim(),p_phone:normalizeBannerPhone(phone.value),p_whatsapp:whatsapp.value.trim()?normalizeBannerPhone(whatsapp.value):null,p_topic:topic.value.trim(),p_details:details.value.trim()});
+    if(error||data!=='resubmitted'){
+      message.textContent='تعذّر إرسال التعديل. راجع رقم الهاتف والبيانات وحاول مرة أخرى.';send.disabled=false;return;
+    }
+    message.textContent='تم إرسال التعديل للمراجعة دون رسوم إضافية.';
+    await loadStripAdsManager(ownerId);
+  };
+  return form;
 }
 async function openStripAdsManager(user){
   document.getElementById('form-screen').hidden=true;

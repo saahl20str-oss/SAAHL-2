@@ -1625,6 +1625,10 @@ async function loadAds(){
   if(a.status==='pending'){
    const approve=document.createElement('button');approve.className='btn btn-p btn-s';approve.textContent='موافقة ونشر';
    approve.onclick=()=>appAd(a.id);controls.append(approve);
+   if(a.billing_required&&a.payment_intent_id){
+    const revise=document.createElement('button');revise.className='btn btn-o btn-s';revise.textContent='إرجاع للمعلن للتعديل';
+    revise.onclick=()=>requestStripAdChanges(a.id);controls.append(revise);
+   }
   }
   const del=document.createElement('button');del.className='btn btn-d btn-s';del.textContent='حذف';
   del.onclick=()=>delAd(a.id);controls.append(del);
@@ -1645,6 +1649,17 @@ async function appAd(id){
  toast(data?.status==='awaiting_payment'?'تم اعتماد الإعلان وإتاحته للدفع':data?.id===id&&data.status==='approved'
   ?'تم اعتماد الإعلان دون تحصيل مالي ✓'
   :'تعذّر اعتماد الإعلان. راجع المدة والحالة المحدّثتين في القائمة ثم حاول مرة أخرى.');
+ await loadAds();
+}
+async function requestStripAdChanges(id){
+ const ad=aAds.find(item=>item.id===id);
+ if(!ad||ad.status!=='pending'||!ad.billing_required||!ad.payment_intent_id)return toast('لا يمكن إرجاع هذا الطلب قبل تأكيد دفعه.');
+ const note=prompt('اكتب ملاحظة التعديل التي ستظهر للمعلن في «إدارة إعلاني»:');
+ if(note===null)return;
+ if(note.trim().length<3)return toast('اكتب ملاحظة واضحة للمعلن.');
+ const {data,error}=await db.rpc('saahl2_admin_request_strip_changes',{p_id:id,p_note:note.trim()});
+ if(error||data!=='requested')return toast('تعذّر إرجاع الإعلان للتعديل. حدّث القائمة وتحقق من حالته.');
+ toast('تم إرسال ملاحظة التعديل إلى المعلن.');
  await loadAds();
 }
 async function delAd(id){
