@@ -423,7 +423,7 @@ async function loadStripAdsManager(ownerId){
   list.replaceChildren();
   status.textContent='جارٍ تحميل إعلاناتك…';
   const {data,error}=await db.from('strip_ads')
-    .select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,worker_photo_url,amount,days,status,admin_note,created_at,starts_at,expires_at')
+    .select('id,ad_topic,ad_details,advertiser_name,phone,whatsapp,worker_id,worker_photo_url,amount,days,status,admin_note,created_at,starts_at,expires_at')
     .eq('owner_id',ownerId).eq('placement','strip').is('archived_with_office',null)
     .order('created_at',{ascending:false}).limit(50);
   if(error){status.textContent='تعذّر تحميل الإعلانات. حدّث الصفحة وحاول مرة أخرى.';return;}
@@ -453,7 +453,8 @@ function buildStripRevisionForm(ad,ownerId){
   const phone=addField('رقم الهاتف',ad.phone);
   const whatsapp=addField('واتساب',ad.whatsapp);
   const topic=addField('عنوان الإعلان',ad.ad_topic);
-  const details=addField('تفاصيل الإعلان',ad.ad_details,true);
+  const editableDetails=(ad.ad_details||'').replace(/\s*\|\s*رابط العاملة:[\s\S]*$/i,'');
+  const details=addField('تفاصيل الإعلان',editableDetails,true);
   const message=document.createElement('p');message.setAttribute('role','status');message.style.cssText='margin:0;font-size:13px';
   const send=document.createElement('button');send.type='submit';send.className='home-btn';send.textContent='إعادة إرسال التعديل للمراجعة';
   form.append(message,send);
