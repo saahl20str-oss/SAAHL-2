@@ -170,6 +170,14 @@ body.admin-menu-open{overflow:hidden}
 #pg-ads .ad-phone{font-size:12px;color:var(--text);margin-top:4px;direction:rtl}
 #pg-ads .ad-card-actions{display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:11px}
 #pg-ads .ad-view-link{border:1px solid var(--border);color:var(--teal);text-decoration:none;background:var(--white)}
+#pg-ads .admin-ad-history{display:grid;gap:8px;min-width:0}
+#pg-ads .admin-ad-history-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bl);color:var(--text);font:600 12px 'Cairo',sans-serif;text-align:right;cursor:pointer}
+#pg-ads .admin-ad-history-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
+#pg-ads .admin-ad-history-list{display:grid;gap:8px}
+#pg-ads .admin-ad-history-entry{padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--white)}
+#pg-ads .admin-ad-history-entry strong{display:block;font-size:12px;line-height:1.7}
+#pg-ads .admin-ad-history-entry time{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+#pg-ads .admin-ad-history-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.8}
 @media(max-width:480px){
  #pg-ads .saahl-ad-card{padding:12px;gap:10px}
  #pg-ads .ad-worker-photo{width:82px;height:106px}
@@ -1545,6 +1553,45 @@ function showSaahl2WorkerPreview(ad,parsed){
  return window.SaahlWorkerCard.open(ad,parsed,db,SU);
 }
 let adsLoadRequest=0;
+const adminStripRevisionEventsByAd=new Map();
+async function loadAdminStripRevisionHistory(ads){
+ adminStripRevisionEventsByAd.clear();
+ const ids=ads.map(ad=>ad.id).filter(Boolean);
+ if(!ids.length)return;
+ const {data,error}=await db.from('strip_ad_revision_events')
+  .select('id,strip_ad_id,actor_kind,event_type,note,changes,created_at')
+  .in('strip_ad_id',ids).order('created_at',{ascending:true}).limit(1000);
+ if(error)return;
+ for(const event of data||[]){
+  if(!adminStripRevisionEventsByAd.has(event.strip_ad_id))adminStripRevisionEventsByAd.set(event.strip_ad_id,[]);
+  adminStripRevisionEventsByAd.get(event.strip_ad_id).push(event);
+ }
+}
+function appendAdminAdRevisionHistory(ad,card){
+ const saved=adminStripRevisionEventsByAd.get(ad.id)||[];
+ const entries=saved.length?saved:(ad.admin_note?[{id:'legacy-'+ad.id,event_type:'revision_requested',note:ad.admin_note,changes:{},created_at:null}]:[]);
+ if(!entries.length)return;
+ const wrap=document.createElement('section');wrap.className='admin-ad-history';
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-ad-history-toggle';toggle.setAttribute('aria-expanded','false');
+ const label=document.createElement('span');label.textContent='سجل ملاحظات الإعلان';
+ const count=document.createElement('span');count.className='admin-ad-history-count';count.textContent=entries.length>99?'99+':String(entries.length);
+ toggle.append(label,count);
+ const list=document.createElement('div');list.className='admin-ad-history-list';list.hidden=true;
+ const eventNames={revision_requested:'طلب تعديل من الإدارة',revision_submitted:'إعادة إرسال التعديل من المعلن'};
+ const changeNames={advertiser_name:'اسم المعلن',phone:'رقم الهاتف',whatsapp:'واتساب',ad_topic:'عنوان الإعلان',ad_details:'تفاصيل الإعلان'};
+ const dateFormat=new Intl.DateTimeFormat('ar-AE',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dubai'});
+ for(const entry of entries){
+  const row=document.createElement('article');row.className='admin-ad-history-entry';
+  const heading=document.createElement('strong');heading.textContent=eventNames[entry.event_type]||'تحديث على الإعلان';row.append(heading);
+  if(entry.created_at){const time=document.createElement('time');time.dateTime=entry.created_at;time.textContent=dateFormat.format(new Date(entry.created_at));row.append(time);}
+  if(entry.note){const note=document.createElement('p');note.textContent=entry.note;row.append(note);}
+  const changes=entry.changes&&typeof entry.changes==='object'?Object.entries(entry.changes):[];
+  for(const [key,value] of changes){const item=document.createElement('p');item.textContent=(changeNames[key]||key)+': '+String(value??'');row.append(item);}
+  list.append(row);
+ }
+ toggle.onclick=()=>{list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));};
+ wrap.append(toggle,list);card.append(wrap);
+}
 async function loadAds(){
  const request=++adsLoadRequest;
  const queue=document.getElementById('ads-wrap');
@@ -1559,6 +1606,8 @@ async function loadAds(){
   return;
  }
  aAds=(data||[]).filter(ad=>!ad.archived_with_office);
+ await loadAdminStripRevisionHistory(aAds);
+ if(request!==adsLoadRequest)return;
  const pending=aAds.filter(a=>a.status==='pending');
  const active=aAds.filter(a=>['active','approved'].includes(a.status)&&Date.parse(a.expires_at||0)>Date.now());
  document.getElementById('ads-cnt').textContent=active.length+' إعلان نشط';
@@ -1633,6 +1682,7 @@ async function loadAds(){
   const del=document.createElement('button');del.className='btn btn-d btn-s';del.textContent='حذف';
   del.onclick=()=>delAd(a.id);controls.append(del);
   card.append(controls);
+  appendAdminAdRevisionHistory(a,card);
   (awaitingReview?newCards:oldCards).append(card);
  }
  queue.append(newCards);
