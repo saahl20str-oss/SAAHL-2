@@ -56,6 +56,12 @@ main{max-width:760px;margin:0 auto 65px;padding:0 18px}
 .upload-preview{min-height:135px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#f8f6f0;border:1px dashed #d9c99f;border-radius:13px;margin:10px 0;color:#847861;padding:12px;text-align:center}.upload-preview img{max-width:100%;max-height:230px;object-fit:contain;border-radius:10px}.photo-tools{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:8px 0}.photo-tools button{font-size:13px}.photo-tools button:disabled{opacity:.55;cursor:not-allowed}
 .logo-upload-field{grid-column:1/-1;background:#fbf9f4;border:1px solid #e6dcc8;border-radius:15px;padding:18px}.office-logo-preview{height:128px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px dashed #d8c79f;border-radius:12px;margin:10px 0;color:#8c7b5b}.office-logo-preview img{max-height:110px;max-width:230px;object-fit:contain}.logo-upload-field input[type=file]{background:#fff}.office-ownership-notice{background:#fff7e9;border:1px solid #e6cb8e;border-radius:12px;padding:15px;margin:12px 0;color:#6e511a;line-height:1.9}.office-ownership-notice.hidden{display:none}.office-hero-clean{background:linear-gradient(110deg,#f7f2e6,#fff)!important;color:#252923!important;border:1px solid #e7d9ba!important;box-shadow:none!important;min-height:0!important;padding:30px 35px!important}.office-hero-clean h1{color:#272b27!important;font-size:clamp(23px,3vw,34px)!important}.office-hero-clean p{color:#6b665d!important}.office-hero-clean .hero-kicker{color:#a78135!important}.office-navbar .office-logo{overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:43px;width:43px;height:43px;border-radius:12px;background:#fff}.office-navbar .office-logo img{width:100%;height:100%;padding:5px;object-fit:contain}.office-worker-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0}.office-worker-filters label{display:grid;gap:6px;flex:1;min-width:180px;font-size:13px}.office-worker-filters input,.office-worker-filters select{width:100%;padding:11px;border:1px solid #e4d9c8;border-radius:10px;background:white}.office-worker-pages{display:flex;justify-content:center;align-items:center;gap:12px;margin:22px 0}.office-worker-pages button{padding:10px 16px}.office-worker-pages button:disabled{opacity:.4;cursor:not-allowed}.spotlight-action{background:#f9f0d9!important;color:#73551e!important;border:1px solid #d9b65e!important}
 .new-office-welcome{background:#f1f8f0;border:1px solid #bad7b4;color:#2c6335;padding:17px 22px;border-radius:13px;line-height:1.9;margin:14px 0}.new-office-welcome.hidden{display:none}
+.office-ad-manage{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:15px 18px;border:1px solid #e8d7aa;border-radius:14px;background:linear-gradient(110deg,#fffdf8,#fbf4e3)}
+.office-ad-manage p{margin:3px 0 0;font-size:13px}.office-ad-manage-link{display:inline-flex;align-items:center;gap:9px;flex:none;padding:10px 14px;border:1px solid #d7b85f;border-radius:10px;background:#c9a84c;color:#211b0e;font-weight:800}
+.office-ad-badge{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:50px;background:#b93232;color:#fff;font-size:12px;line-height:1}.office-ad-badge[hidden]{display:none}
+.worker-ad-history{display:grid;gap:8px;padding-top:9px;border-top:1px solid #eee7d9}.worker-ad-history-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:8px 10px;border:1px solid #e5d6b5;border-radius:9px;background:#fcf8ed;color:#624817;font-weight:800;text-align:right}
+.worker-ad-history-list{display:grid;gap:8px}.worker-ad-history-entry{padding:10px;border:1px solid #eee6d7;border-radius:9px;background:#fffdf9}.worker-ad-history-entry strong{display:block;color:#342a17;font-size:13px}.worker-ad-history-entry time{display:block;margin-top:2px;color:#716b5f;font-size:11px}.worker-ad-history-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 0;color:#4d4639;font-size:13px;line-height:1.75}.worker-ad-history-changes{display:grid;gap:5px;margin-top:7px}.worker-ad-history-changes div{padding:6px 8px;border-radius:6px;background:#f7f3e9;color:#4f4738;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:480px){.office-ad-manage{align-items:flex-start;flex-direction:column}.office-ad-manage-link{width:100%;justify-content:center}}
 
 /* Office announcement dialog shown automatically at account opening */
 .saahl2-office-notice-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(10,14,20,.70);direction:rtl}
@@ -268,6 +274,7 @@ main{max-width:760px;margin:0 auto 65px;padding:0 18px}
   <a href="#" id="officeReviewEmail" class="btn secondary">مراسلة الإدارة بشأن طلب الاعتماد</a>
   <button type="button" class="secondary" id="openOfficeLicenseSettings">إرفاق الرخصة أو متابعة المرفق</button>
 </div>
+<div class="office-ad-manage"><div><strong>إعلانات الشريط العلوي</strong><p>تابع حالة الإعلان وملاحظات الإدارة من مكان واحد.</p></div><a class="office-ad-manage-link" href="advertise.html#manage">إدارة إعلاني <span id="officeAdRevisionBadge" class="office-ad-badge" hidden aria-label="إعلانات تتطلب تعديلًا">0</span></a></div>
 <div class="dash-header"><div><h2>إدارة العاملات</h2><p>أضف العاملات وتابع حالتهن من مكان واحد.</p></div><button id="newWorker">+ إضافة عاملة</button></div><div id="officeOwnershipNotice" class="office-ownership-notice hidden"></div><div class="stat-grid"><div class="stat"><strong id="totalWorkers">0</strong><span>إجمالي العاملات</span></div><div class="stat"><strong id="availableWorkers">0</strong><span>منشورة في البحث</span></div><div class="stat"><strong id="draftWorkers">0</strong><span>غير منشورة</span></div></div><div class="office-worker-filters"><label>البحث عن عاملة <input id="officeWorkerSearch" type="search" placeholder="الاسم أو رقم العاملة"></label><label>الحالة <select id="officeWorkerStatus"><option value="">جميع الحالات</option><option value="available">متاحة</option><option value="unavailable">غير متاحة</option><option value="draft">مسودة</option></select></label><span id="officeWorkerMatchCount"></span></div><div id="workerList" class="workers-grid"></div><div id="officeWorkerPages" class="office-worker-pages"></div></section>
 <section class="panel hidden" id="workerEditor"><div class="dash-header"><div><div class="eyebrow">ملف العاملة</div><h2 id="editorTitle">إضافة عاملة جديدة</h2><p>أدخل البيانات الأساسية ثم الخبرات السابقة حسب الدولة.</p></div><button id="cancelWorker" class="secondary">العودة للوحة المكتب</button></div>
 <div class="grid"><div><label>اسم أو رمز العاملة *</label><input id="workerName" required></div><div><label>الرقم الخاص بالعاملة *</label><input id="workerNumber" maxlength="40" placeholder="مثال: 21966"></div><div><label>الديانة (اختياري، بموافقة العاملة)</label><select id="religion"><option value="">غير محدد</option><option>الإسلام</option><option>المسيحية</option><option>الهندوسية</option><option>البوذية</option><option>أخرى</option></select></div><div><label>الجنسية *</label><select id="nationality" required><option value="">اختر الجنسية</option></select></div><div><label>العمر (18 سنة فأكثر) *</label><input id="age" type="number" min="18" max="75"></div><div><label>الراتب الشهري بالدرهم</label><input id="salary" type="number" min="0"></div><div class="worker-optional-photo">
@@ -334,7 +341,7 @@ const setOfficeBrand = office => {
 };
 const mode=signup=>{$('officeForgotPassword').hidden=signup;$('tabLogin').classList.toggle('active',!signup);$('tabSignup').classList.toggle('active',signup);show('login',!signup);show('signup',signup);show('signupLegal',signup);$('signupFeedback').hidden=true};
 $('tabLogin').onclick=()=>mode(false);$('tabSignup').onclick=()=>mode(true);
-let workerPage=1,allOfficeWorkers=[];function officeView(){
+let workerPage=1,allOfficeWorkers=[],officeStripAdsByWorker=new Map(),officeStripEventsByAd=new Map();function officeView(){
 const archived=office?.status==='archived';
 show('officeTabs',!archived);
 if(archived){
@@ -1039,6 +1046,63 @@ function appendPublicationControls(worker, details, actions){
 $('officeWorkerSearch').addEventListener('input',()=>{workerPage=1;loadWorkers()});$('officeWorkerStatus').addEventListener('change',()=>{workerPage=1;loadWorkers()});document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && office && !$('officeHome').classList.contains('hidden')) loadWorkers();
 });
+async function loadOfficeStripRevisionHistory(officeId,visibleWorkers){
+  officeStripAdsByWorker=new Map();officeStripEventsByAd=new Map();
+  const badge=$('officeAdRevisionBadge');
+  const {data:ads,error}=await db.from('strip_ads')
+    .select('id,worker_id,ad_topic,status,admin_note,amount,days,created_at')
+    .eq('owner_id',user.id).eq('office_id',officeId).eq('placement','strip')
+    .is('archived_with_office',null).order('created_at',{ascending:false}).limit(1000);
+  if(error){badge.hidden=true;return;}
+  const needsChanges=(ads||[]).filter(ad=>ad.status==='changes_requested');
+  badge.textContent=needsChanges.length>99?'99+':String(needsChanges.length);
+  badge.hidden=!needsChanges.length;
+  const visibleIds=new Set(visibleWorkers.map(worker=>worker.id));
+  const workerAds=(ads||[]).filter(ad=>ad.worker_id&&visibleIds.has(ad.worker_id));
+  for(const ad of workerAds){
+    if(!officeStripAdsByWorker.has(ad.worker_id))officeStripAdsByWorker.set(ad.worker_id,[]);
+    officeStripAdsByWorker.get(ad.worker_id).push(ad);
+  }
+  if(!workerAds.length)return;
+  const {data:events,error:eventError}=await db.from('strip_ad_revision_events')
+    .select('id,strip_ad_id,actor_kind,event_type,note,changes,created_at')
+    .in('strip_ad_id',workerAds.map(ad=>ad.id)).order('created_at',{ascending:true}).limit(500);
+  if(eventError)return;
+  for(const event of events||[]){
+    if(!officeStripEventsByAd.has(event.strip_ad_id))officeStripEventsByAd.set(event.strip_ad_id,[]);
+    officeStripEventsByAd.get(event.strip_ad_id).push(event);
+  }
+}
+function appendWorkerAdRevisionHistory(worker,controls){
+  const ads=officeStripAdsByWorker.get(worker.id)||[];
+  const entries=ads.flatMap(ad=>{
+    const saved=officeStripEventsByAd.get(ad.id)||[];
+    return saved.length?saved:(ad.admin_note?[{id:'legacy-'+ad.id,strip_ad_id:ad.id,actor_kind:'system',event_type:'revision_requested',note:ad.admin_note,changes:{},created_at:null}]:[]);
+  })
+    .sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+  if(!entries.length)return;
+  const wrap=document.createElement('section');wrap.className='worker-ad-history';
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='worker-ad-history-toggle';
+  toggle.setAttribute('aria-expanded','false');
+  const label=document.createElement('span');label.textContent='سجل ملاحظات الإعلان';
+  const count=document.createElement('span');count.textContent=String(entries.length);count.className='office-ad-badge';
+  toggle.append(label,count);
+  const list=document.createElement('div');list.className='worker-ad-history-list';list.hidden=true;
+  const eventNames={revision_requested:'طلب تعديل من الإدارة',revision_submitted:'إعادة إرسال التعديل من المعلن'};
+  const changeNames={advertiser_name:'اسم المعلن',phone:'رقم الهاتف',whatsapp:'واتساب',ad_topic:'عنوان الإعلان',ad_details:'تفاصيل الإعلان'};
+  const dateFormat=new Intl.DateTimeFormat('ar-AE',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dubai'});
+  for(const entry of entries){
+    const row=document.createElement('article');row.className='worker-ad-history-entry';
+    const heading=document.createElement('strong');heading.textContent=eventNames[entry.event_type]||'تحديث على الإعلان';row.append(heading);
+    if(entry.created_at){const time=document.createElement('time');time.dateTime=entry.created_at;time.textContent=dateFormat.format(new Date(entry.created_at));row.append(time);}
+    if(entry.note){const note=document.createElement('p');note.textContent=entry.note;row.append(note);}
+    const changes=entry.changes&&typeof entry.changes==='object'?Object.entries(entry.changes):[];
+    if(changes.length){const changeList=document.createElement('div');changeList.className='worker-ad-history-changes';for(const [key,value] of changes){const item=document.createElement('div');item.textContent=(changeNames[key]||key)+': '+String(value??'');changeList.append(item);}row.append(changeList);}
+    list.append(row);
+  }
+  toggle.onclick=()=>{list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));};
+  wrap.append(toggle,list);controls.append(wrap);
+}
 async function loadWorkers(){if(!office)return;
 const version=++workerLoadVersion, officeId=office.id;
 let {data,error}=await db.from('workers').select('id,display_name,worker_number,religion,nationality,status,experience_years,country_experience,age,salary_aed,photo_url,publication_photo_draft,publication_consent_at').eq('office_id',officeId).order('created_at',{ascending:false});
@@ -1046,7 +1110,7 @@ if(version!==workerLoadVersion || office?.id!==officeId)return;
 if(error)return message('تعذر تحميل العاملات: '+error.message,true);
 let rows=data||[];
 allOfficeWorkers=rows;
-const warning=$('officeOwnershipNotice');if(office.status==='rejected'){warning.textContent='تنبيه: طلب اعتماد هذا المكتب مرفوض، والعاملات المعروضات هنا محفوظات سابقاً في حساب هذا المكتب. لا تظهر العاملات للزوار حتى تتم الموافقة على المكتب. إذا كنت تتوقع مكتباً جديداً خالياً، فتأكد أنك دخلت بالبريد الإلكتروني الخاص بالمكتب الجديد.';warning.classList.remove('hidden')}else{warning.classList.add('hidden');warning.textContent=''}$('totalWorkers').textContent=rows.length;$('availableWorkers').textContent=rows.filter(isWorkerPublished).length;$('draftWorkers').textContent=rows.filter(x=>!isWorkerPublished(x)).length;const list=$('workerList');list.replaceChildren();const term=($('officeWorkerSearch').value||'').trim().toLowerCase(),filterStatus=$('officeWorkerStatus').value;rows=rows.filter(w=>(!filterStatus||w.status===filterStatus)&&(!term||[w.display_name,w.worker_number,w.nationality].some(x=>String(x||'').toLowerCase().includes(term))));$('officeWorkerMatchCount').textContent=rows.length+' نتيجة';const pageCount=Math.max(1,Math.ceil(rows.length/6));workerPage=Math.min(workerPage,pageCount);const pageBar=$('officeWorkerPages');pageBar.replaceChildren();if(pageCount>1){const prev=document.createElement('button');prev.textContent='السابق';prev.disabled=workerPage<=1;prev.onclick=()=>{workerPage--;loadWorkers()};const label=document.createElement('span');label.textContent='صفحة '+workerPage+' من '+pageCount;const next=document.createElement('button');next.textContent='التالي';next.disabled=workerPage>=pageCount;next.onclick=()=>{workerPage++;loadWorkers()};pageBar.append(prev,label,next)}if(!rows.length){list.innerHTML='<div class="empty-workers">لم تُضف أي عاملة بعد. اضغط «إضافة عاملة» لبدء التسجيل.</div>';return}for(const worker of rows.slice((workerPage-1)*6,workerPage*6)) list.append(buildOfficeWorkerCard(worker,officeId));
+const warning=$('officeOwnershipNotice');if(office.status==='rejected'){warning.textContent='تنبيه: طلب اعتماد هذا المكتب مرفوض، والعاملات المعروضات هنا محفوظات سابقاً في حساب هذا المكتب. لا تظهر العاملات للزوار حتى تتم الموافقة على المكتب. إذا كنت تتوقع مكتباً جديداً خالياً، فتأكد أنك دخلت بالبريد الإلكتروني الخاص بالمكتب الجديد.';warning.classList.remove('hidden')}else{warning.classList.add('hidden');warning.textContent=''}$('totalWorkers').textContent=rows.length;$('availableWorkers').textContent=rows.filter(isWorkerPublished).length;$('draftWorkers').textContent=rows.filter(x=>!isWorkerPublished(x)).length;const list=$('workerList');list.replaceChildren();const term=($('officeWorkerSearch').value||'').trim().toLowerCase(),filterStatus=$('officeWorkerStatus').value;rows=rows.filter(w=>(!filterStatus||w.status===filterStatus)&&(!term||[w.display_name,w.worker_number,w.nationality].some(x=>String(x||'').toLowerCase().includes(term))));$('officeWorkerMatchCount').textContent=rows.length+' نتيجة';const pageCount=Math.max(1,Math.ceil(rows.length/6));workerPage=Math.min(workerPage,pageCount);const pageBar=$('officeWorkerPages');pageBar.replaceChildren();if(pageCount>1){const prev=document.createElement('button');prev.textContent='السابق';prev.disabled=workerPage<=1;prev.onclick=()=>{workerPage--;loadWorkers()};const label=document.createElement('span');label.textContent='صفحة '+workerPage+' من '+pageCount;const next=document.createElement('button');next.textContent='التالي';next.disabled=workerPage>=pageCount;next.onclick=()=>{workerPage++;loadWorkers()};pageBar.append(prev,label,next)}const visibleRows=rows.slice((workerPage-1)*6,workerPage*6);await loadOfficeStripRevisionHistory(officeId,visibleRows);if(version!==workerLoadVersion||office?.id!==officeId)return;if(!rows.length){list.innerHTML='<div class="empty-workers">لم تُضف أي عاملة بعد. اضغط «إضافة عاملة» لبدء التسجيل.</div>';return}for(const worker of visibleRows) list.append(buildOfficeWorkerCard(worker,officeId));
 }
 
 function buildOfficeWorkerCard(worker,officeId){
@@ -1158,6 +1222,7 @@ function buildOfficeWorkerCard(worker,officeId){
   spotlight.textContent = 'إعلان في الشريط العلوي';
   spotlight.onclick = () => {location.href='advertise.html?'+new URLSearchParams({worker:worker.id,office:officeId});};
   controls.append(actions,availability,spotlight);
+  appendWorkerAdRevisionHistory(worker,controls);
   body.append(heading,facts,controls);
   card.append(photo,body);
   return card;
