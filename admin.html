@@ -174,7 +174,7 @@ body.admin-menu-open{overflow:hidden}
 #pg-ads .admin-ad-history-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bl);color:var(--text);font:600 12px 'Cairo',sans-serif;text-align:right;cursor:pointer}
 #pg-ads .admin-ad-history-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
 #pg-ads .admin-ad-history-list{display:grid;gap:8px}
-#pg-ads .admin-ad-history-list[hidden]{display:none!important}
+#pg-ads .admin-ad-history-list[hidden]{display:none!important} /* Keep the collapsed history hidden despite the grid layout above. */
 #pg-ads .admin-ad-history-entry{padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--white)}
 #pg-ads .admin-ad-history-entry strong{display:block;font-size:12px;line-height:1.7}
 #pg-ads .admin-ad-history-entry time{display:block;margin-top:2px;color:var(--muted);font-size:11px}
