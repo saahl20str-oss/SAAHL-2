@@ -306,8 +306,18 @@ body.dark .office-card{background:color-mix(in srgb,var(--office-accent) 16%,var
 #kfOfferCancelEdit[hidden]{display:none}
 #kfOfferForm[data-editing]{padding:12px;border:1px solid #c49840;border-radius:10px}
 #kfOfferList{display:grid;gap:8px;margin-top:12px}
-.kf-offer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;border:1px solid var(--border,#e5d9c3);border-radius:8px}
-.kf-offer-row span{flex:1 1 230px;overflow-wrap:anywhere}
+.kf-offer-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px;border:1px solid var(--border,#e5d9c3);border-radius:12px;background:var(--white,#fff)}
+.kf-offer-main{display:grid;gap:9px;min-width:0}
+.kf-offer-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kf-offer-card-head strong{font-size:14px;color:var(--text)}
+.kf-offer-state{font-size:11px;font-weight:800;border-radius:30px;padding:4px 10px;background:var(--bl);color:var(--muted)}
+.kf-offer-state.is-live{background:#dcfce7;color:#166534}.kf-offer-state.is-ended,.kf-offer-state.is-stopped{background:#f1f2f4;color:#616875}
+.kf-offer-rate{font-size:15px;font-weight:800;color:var(--admin-gold-ink,#705016)}
+.kf-offer-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kf-offer-dates span{padding:8px 10px;border-radius:9px;background:var(--bg);font-size:11px;color:var(--muted)}
+.kf-offer-dates b{display:block;margin-top:3px;color:var(--text);font-size:12px}
+.kf-offer-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:620px){.kf-offer-row{grid-template-columns:1fr}.kf-offer-actions{justify-content:flex-start}.kf-offer-dates{grid-template-columns:1fr}}
 .kf-offer-expiry{padding:12px 14px;margin:0 0 12px;border:1px solid var(--admin-review-border,#d7ae5c);border-radius:10px;background:var(--bl,#f4f0e8)}
 .kf-offer-expiry p{margin:0 0 8px;font-weight:700}
 </style>
@@ -614,6 +624,7 @@ const SK='sb_publishable_OcWY5nY_-b2odLqQxsu2Kw_iQ4YswBz';
 const {createClient}=supabase;
 const db=createClient(SU,SK,{auth:{storageKey:'saahl2-admin-auth-v2',autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
 let aOff=[],aSpo=[],aBk=[],aPy=[],aKf=[],aAds=[];
+let kafalaArchiveOpen=false;
 let rC,pC,isDark=localStorage.getItem('saahl_dark')==='1';
 const clrs=['#0f766e','#2563eb','#7c3aed','#d97706','#059669','#dc2626','#0891b2'];
 const ac=s=>clrs[(s||'').charCodeAt(0)%clrs.length];
@@ -1201,18 +1212,24 @@ async function loadKafalaOffers(){
   const status=!offer.enabled?'موقوف':ended?'منتهٍ':upcoming?'مجدول':'نشط';
   const row=document.createElement('div');
   row.className='kf-offer-row';
-  const label=document.createElement('strong');
-  label.textContent=status;
-  const detail=document.createElement('span');
-  detail.textContent=offer.title+' · '+offer.daily_rate+' درهمًا لليوم · '+dubaiDateTime.format(new Date(offer.starts_at))+' إلى '+dubaiDateTime.format(new Date(offer.ends_at));
-  row.append(label,detail);
+  const main=document.createElement('div');main.className='kf-offer-main';
+  const head=document.createElement('div');head.className='kf-offer-card-head';
+  const label=document.createElement('span');label.className='kf-offer-state '+(status==='نشط'?'is-live':status==='منتهٍ'?'is-ended':status==='موقوف'?'is-stopped':'');label.textContent=status;
+  const title=document.createElement('strong');title.textContent=offer.title;
+  const rate=document.createElement('span');rate.className='kf-offer-rate';rate.textContent=offer.daily_rate+' درهم لليوم';
+  head.append(label,title,rate);
+  const dates=document.createElement('div');dates.className='kf-offer-dates';
+  const start=document.createElement('span');start.textContent='بداية العرض';const startValue=document.createElement('b');startValue.textContent=dubaiDateTime.format(new Date(offer.starts_at));start.append(startValue);
+  const end=document.createElement('span');end.textContent='نهاية العرض';const endValue=document.createElement('b');endValue.textContent=dubaiDateTime.format(new Date(offer.ends_at));end.append(endValue);
+  dates.append(start,end);main.append(head,dates);row.append(main);
+  const actions=document.createElement('div');actions.className='kf-offer-actions';row.append(actions);
   function action(title,handler,primary=false){
    const button=document.createElement('button');
    button.type='button';
    button.className='btn btn-s '+(primary?'btn-p':'btn-o');
    button.textContent=title;
    button.onclick=handler;
-   row.append(button);
+   actions.append(button);
   }
   if(offer.enabled&&!ended){
    action('تعديل أو تمديد',()=>{
@@ -1310,35 +1327,38 @@ async function loadKf(){
  }));
  const editsByAd=new Map((edits||[]).map(edit=>[edit.ad_id,edit]));
  const notesByAd=new Map((notes||[]).map(entry=>[entry.ad_id,entry.note]));
+ const activeAds=aKf.filter(k=>!k.archived_at);
+ const archivedAds=aKf.filter(k=>Boolean(k.archived_at));
  const isExpired=k=>k.review_status==='approved'&&k.ends_at&&Date.parse(k.ends_at)<=Date.now();
- const expiredCount=aKf.filter(isExpired).length;
- const pendingCount=aKf.filter(needsKfReview).length;
+ const expiredCount=activeAds.filter(isExpired).length;
+ const pendingCount=activeAds.filter(needsKfReview).length;
  const kfTotal=document.getElementById('s-kf'),kfSummary=document.getElementById('ss-kf'),kfStatus=document.getElementById('ss-kf-status');
  const kfPending=pendingCount;
- const kfPublished=aKf.filter(k=>k.is_active===true&&k.launch_verified_at&&!isExpired(k)).length;
- const kfRejected=aKf.filter(k=>k.review_status==='rejected').length;
- if(kfTotal)kfTotal.textContent=String(aKf.length);
+ const kfPublished=activeAds.filter(k=>k.is_active===true&&k.launch_verified_at&&!isExpired(k)).length;
+ const kfRejected=activeAds.filter(k=>k.review_status==='rejected').length;
+ if(kfTotal)kfTotal.textContent=String(activeAds.length);
  const kfPendingCard=document.getElementById('s-kf-pending');if(kfPendingCard)kfPendingCard.textContent=String(kfPending);
  if(kfSummary)kfSummary.textContent=kfPublished+' منشور · '+kfPending+' بانتظار المراجعة';
  if(kfStatus)kfStatus.textContent=kfRejected+' مرفوض · '+expiredCount+' منتهي';
  const badgeAll=document.getElementById('kf-badge');if(badgeAll){badgeAll.textContent=String(kfPending);badgeAll.style.display=kfPending?'inline-flex':'none';}
- if(!aKf.length){w.innerHTML=eh('لا توجد طلبات نقل كفالة');return;}
-
- const ordered=[...aKf].sort((a,b)=>Number(needsKfReview(b))-Number(needsKfReview(a)));
- function needsKfReview(k){return !isExpired(k)&&!notesByAd.has(k.id)&&(!k.billing_required||k.payment_status==='paid')&&(k.review_status==='pending_review'||editsByAd.has(k.id));}
- const totals=[['كل الطلبات',aKf.length],['بانتظار المراجعة',pendingCount],['منشور',kfPublished],['منتهي',expiredCount]];
+ const visibleAds=kafalaArchiveOpen?archivedAds:activeAds;
+ function needsKfReview(k){return !k.archived_at&&!isExpired(k)&&!notesByAd.has(k.id)&&(!k.billing_required||k.payment_status==='paid')&&(k.review_status==='pending_review'||editsByAd.has(k.id));}
+ const ordered=[...visibleAds].sort((a,b)=>Number(needsKfReview(b))-Number(needsKfReview(a)));
+ const totals=[['كل الطلبات',activeAds.length],['بانتظار المراجعة',pendingCount],['منشور',kfPublished],['منتهي',expiredCount]];
  w.innerHTML='<section class="kf-workspace" aria-labelledby="kf-list-title">'
-   +'<h2 class="kf-heading" id="kf-list-title">طلبات نقل الكفالة</h2>'
+   +'<div class="kf-heading-row"><h2 class="kf-heading" id="kf-list-title">'+(kafalaArchiveOpen?'أرشيف نقل الكفالة':'طلبات نقل الكفالة')+'</h2><button type="button" class="btn btn-o btn-s" onclick="toggleKafalaArchive()">'+(kafalaArchiveOpen?'العودة إلى الطلبات':'الأرشيف ('+archivedAds.length+')')+'</button></div>'
    +((editError||noteError)?'<p class="kf-error" role="alert">تعذّر تحميل التعديلات أو ملاحظات المراجعة. أعد تحميل الصفحة.</p>':'')
-   +'<div class="kf-stats">'+totals.map(([label,total],index)=>'<div class="kf-stat'+(index===1?' kf-stat-review':'')+'"><strong>'+total+'</strong><span>'+label+'</span></div>').join('')+'</div>'
-   +'<div class="kf-card-list">'+ordered.map(k=>kfReviewCard(k,editsByAd.get(k.id),isExpired(k),Boolean(editError||noteError),notesByAd.get(k.id))).join('')+'</div></section>';
+   +(kafalaArchiveOpen?'':'<div class="kf-stats">'+totals.map(([label,total],index)=>'<div class="kf-stat'+(index===1?' kf-stat-review':'')+'"><strong>'+total+'</strong><span>'+label+'</span></div>').join('')+'</div>')
+   +(ordered.length?'<div class="kf-card-list">'+ordered.map(k=>kfReviewCard(k,editsByAd.get(k.id),isExpired(k),Boolean(editError||noteError),notesByAd.get(k.id))).join('')+'</div>':'<p class="kf-note">'+(kafalaArchiveOpen?'الأرشيف فارغ.':'لا توجد طلبات نقل كفالة.')+'</p>')+'</section>';
 }
+function toggleKafalaArchive(){kafalaArchiveOpen=!kafalaArchiveOpen;void loadKf();}
 
 function kfReviewCard(k,edit,expired,editError,requestedChanges){
+ const archived=Boolean(k.archived_at);
  const awaitingPayment=k.billing_required&&k.payment_status!=='paid'&&['pending_review','approved'].includes(k.review_status)&&!k.starts_at;
  const rejected=!edit&&k.review_status==='rejected'&&!k.is_active;
- const status=k.payment_status==='refund_pending'?'مرفوض · بانتظار رد الرسوم':k.payment_status==='refunded'?'مرفوض · تم رد الرسوم':requestedChanges?'بانتظار تعديل المعلن':awaitingPayment?'بانتظار الدفع':expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
- const tone=expired||rejected||status==='موقوف'?'closed':status==='منشور'?'live':'review';
+ const status=archived?'مؤرشف':k.payment_status==='refund_pending'?'مرفوض · بانتظار رد الرسوم':k.payment_status==='refunded'?'مرفوض · تم رد الرسوم':requestedChanges?'بانتظار تعديل المعلن':awaitingPayment?'بانتظار الدفع':expired?'منتهي':edit?'تعديل بانتظار المراجعة':k.review_status==='rejected'?'مرفوض':k.is_active&&k.launch_verified_at?'منشور':k.is_active?'بانتظار التحقق':k.review_status==='approved'?'موقوف':'بانتظار المراجعة';
+ const tone=archived||expired||rejected||status==='موقوف'?'closed':status==='منشور'?'live':'review';
  const badge=tone==='closed'?'expired':tone==='live'?'active':'pending';
  const remaining=k.is_active&&k.ends_at?Math.max(0,Math.ceil((new Date(k.ends_at)-Date.now())/86400000)):null;
  const declarationReview=k.launch_evidence_ref?.startsWith('advertiser-declarations:');
@@ -1350,21 +1370,24 @@ function kfReviewCard(k,edit,expired,editError,requestedChanges){
        : '<p class="kf-note">هذا الطلب يحتاج توثيق التحقق قبل نشره.</p><button class="btn btn-o btn-s" onclick="verifyTransfer(\''+k.id+'\')">توثيق التحقق</button>'
      : '';
  let actions='';
- if(expired){
-  actions='<p class="kf-note">انتهت فترة الإعلان وهو غير ظاهر للزوار.</p><div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'expired\',this)">حذف الإعلان</button></div>';
+ if(archived){
+  actions='<p class="kf-note">حُفظ الإعلان في الأرشيف بتاريخ '+fd(k.archived_at)+'.</p><div class="kf-actions"><button class="btn btn-p btn-s" onclick="archiveKafalaAd(\''+k.id+'\',false,this)">استعادة الإعلان</button><button class="btn btn-d btn-s" onclick="purgeKafalaAd(\''+k.id+'\',this)">حذف نهائي</button></div>';
+ }else if(expired){
+  actions='<p class="kf-note">انتهت فترة الإعلان وهو غير ظاهر للزوار.</p><div class="kf-actions"><button class="btn btn-o btn-s" onclick="archiveKafalaAd(\''+k.id+'\',true,this)">نقل إلى الأرشيف</button></div>';
  }else if(rejected){
   actions=k.payment_status==='refund_pending'
    ? '<div class="kf-actions"><button class="btn btn-o btn-s" onclick="confirmKfRefund(\''+k.id+'\',this)">تسجيل رد الرسوم</button></div>'
-   : '<div class="kf-actions"><button class="btn btn-d btn-s" onclick="deleteKf(\''+k.id+'\',\'rejected\',this)">حذف الطلب</button></div>';
+   : '<div class="kf-actions"><button class="btn btn-o btn-s" onclick="archiveKafalaAd(\''+k.id+'\',true,this)">نقل إلى الأرشيف</button></div>';
  }else{
   const decision=!edit&&!editError&&!requestedChanges&&!awaitingPayment&&k.review_status==='pending_review'
     ?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'approve\')">'+'اعتماد ونشر'+'</button><button class="btn btn-o btn-s" onclick="requestKfChanges(\''+k.id+'\')">طلب تعديل</button><button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'reject\')">رفض</button>':'';
   const visibility=k.is_active?'<button class="btn btn-d btn-s" onclick="reviewKf(\''+k.id+'\',\'stop\')">إيقاف</button>'
     :k.review_status==='approved'&&k.starts_at?'<button class="btn btn-p btn-s" onclick="reviewKf(\''+k.id+'\',\'resume\')">استئناف إن لم تنتهِ المدة</button>':'';
-  if(decision||visibility)actions='<div class="kf-actions">'+decision+visibility+'</div>';
+  if(decision||visibility||k.payment_status!=='refund_pending')actions='<div class="kf-actions">'+decision+visibility+(k.payment_status!=='refund_pending'?'<button class="btn btn-o btn-s" onclick="archiveKafalaAd(\''+k.id+'\',true,this)">نقل إلى الأرشيف</button>':'')+'</div>';
  }
  const profileFacts=[
   ['الجنسية',k.nationality],['العمر',k.age],['الخبرة',k.experience_years==null?null:k.experience_years+' سنة'],
+  ['تاريخ الإعلان',k.starts_at?fd(k.starts_at):'يبدأ بعد الاعتماد'],['تاريخ الانتهاء',k.ends_at?fd(k.ends_at):'يحدد عند النشر'],
   ['مدة الإعلان',k.ad_days==null?null:k.ad_days+' يوم'],
   ...(k.price_snapshot ? [
    ['الإجمالي المثبّت',k.price_snapshot.total+' درهم'],
@@ -1454,15 +1477,28 @@ async function reviewKfEdit(id,revision,approve){
  await loadKf();
 }
 async function deleteKf(id,status,button){
- const rejected=status==='rejected';
- if(!confirm(rejected?'هل تريد حذف الطلب المرفوض نهائيًا؟':'انتهت فترة الإعلان. هل تريد حذفه نهائيًا؟'))return;
- button.disabled=true;
- try {
-  const {data,error}=await db.rpc(rejected?'kafala_delete_rejected':'kafala_delete_expired',{p_id:id});
-  if(error){toast('تعذّر الحذف');return;}
-  toast(data?(rejected?'تم حذف الطلب المرفوض':'تم حذف الإعلان المنتهي'):'تغيّرت حالة الطلب. راجع التفاصيل وحاول مرة أخرى.');
+ return archiveKafalaAd(id,true,button);
+}
+async function archiveKafalaAd(id,archive,button){
+ const question=archive?'نقل الإعلان إلى الأرشيف؟ سيختفي من الموقع ويمكنك استعادته لاحقًا.':'استعادة الإعلان من الأرشيف؟';
+ if(!confirm(question))return;
+ if(button)button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('kafala_admin_archive_ad',{p_id:id,p_archive:archive});
+  if(error||!data){toast('تعذّر تحديث الأرشيف. حدّث القائمة وحاول مرة أخرى.');return;}
+  toast(archive?'نُقل الإعلان إلى الأرشيف.':'تمت استعادة الإعلان.');
   await loadKf();
- } finally {button.disabled=false;}
+ }finally{if(button)button.disabled=false;}
+}
+async function purgeKafalaAd(id,button){
+ if(!confirm('حذف نهائي؟ لن يمكن استعادة الإعلان. سيبقى سجل مالي مختصر عند وجود دفعة مرتبطة به.'))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('kafala_admin_purge_archived_ad',{p_id:id});
+  if(error||data!==true){toast('تعذّر الحذف النهائي. تأكد من إتمام أي رد رسوم أولًا.');return;}
+  toast('تم حذف الإعلان نهائيًا.');
+  await loadKf();
+ }finally{button.disabled=false;}
 }
 async function verifyTransfer(id){
  if(!confirm('هل راجعت وثيقة صفة الكفيل وأصل الموافقة المنفصلة من العامل وتأكدت من عمره والحقول المسموح بنشرها؟ قد يعود الإعلان المعتمد سابقًا للعرض فور التوثيق.'))return;

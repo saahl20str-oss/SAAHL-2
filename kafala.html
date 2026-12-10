@@ -344,7 +344,8 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 #listingsGrid .transfer-poster .poster-details{padding:0 14px 14px;gap:8px}
 #listingsGrid .transfer-poster .poster-detail{background:#f8f9fc;border:1px solid #e7e9f0;color:#1c2c47;padding:9px}
 #listingsGrid .transfer-poster .poster-detail b{color:#213e63}
-#listingsGrid .transfer-poster .poster-expiry{color:#66738a}
+#listingsGrid .transfer-poster .poster-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px;border:1px solid #e8e6df;border-radius:10px;background:#faf9f6;color:#536174;font-size:11px;line-height:1.6}
+#listingsGrid .transfer-poster .poster-dates b{display:block;color:#172a43;font-size:12px}
 #listingsGrid .transfer-poster .lcard-btn{background:#102542;color:white;border:0;border-radius:9px}
 .kafala-more-btn{background:#fff;color:#102542;border:1px solid #c7a34a}
 @media(max-width:600px){#listingsGrid{grid-template-columns:1fr;gap:12px}#listingsGrid .transfer-poster .poster-top{grid-template-columns:90px minmax(0,1fr);gap:11px;padding:12px}#listingsGrid .transfer-poster .poster-photo{width:90px;height:112px}#listingsGrid .transfer-poster .poster-heading{font-size:17px}#listingsGrid .transfer-poster .poster-toggle{margin:0 12px 12px;width:calc(100% - 24px)}}
@@ -352,6 +353,12 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
 #kafalaAgree label{display:flex;gap:8px;align-items:flex-start;margin:12px 0;line-height:1.65}
 #kafalaAgree input{width:18px;height:18px;flex:none}
+.kafala-single-consent{padding:12px;border-radius:10px;background:#fff9e9;border:1px solid #ead9a8;font-size:13px}
+.optional-worker-publication{margin:12px 0;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#fff}
+.optional-worker-publication summary{cursor:pointer;font-weight:700;color:#725817}
+.optional-worker-publication p{font-size:12px;color:var(--muted);margin:8px 0}
+.optional-worker-publication label,.whatsapp-consent{display:flex;gap:8px;align-items:flex-start;margin:8px 0;line-height:1.6;font-size:13px}
+.optional-worker-publication input,.whatsapp-consent input{flex:none;width:18px;height:18px}
 #listingsGrid .poster-top.no-photo{grid-template-columns:minmax(0,1fr)}
 #listingsGrid .poster-top img,.dm-avatar img{width:100%;height:100%;object-fit:cover}
 .dm-avatar{overflow:hidden}
@@ -699,20 +706,16 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
             <p>الإعلان للبحث والتواصل فقط. يحتفظ المعلن بإثبات صفته وموافقة العامل، ويقدمهما للإدارة عبر قناة آمنة عند الطلب. لا ترفع هويات أو تصاريح في هذا النموذج. يظهر الإعلان برقم مرجعي. يبقى اسم العامل خاصًّا. رقم المعلن متاح عبر واتساب بموافقته.</p>
             <p><a href="legal.html#worker-consent">موافقة العامل</a> · <a href="legal.html#ads">سياسة الإعلانات</a> · <a href="legal.html#sponsors">شروط الكفيل</a> · <a href="legal.html#privacy">الخصوصية</a></p>
             <div id="kafalaAgree">
-              <label><input type="checkbox" id="agreeWorker"> حصلت على موافقة العامل المستقلة والطوعية على نشر البيانات المحددة ولم أوافق نيابة عنه.</label>
-              <label><input type="checkbox" id="agreeSponsor"> أقر بأنني الكفيل أو صاحب العمل الحالي، وأستطيع إبراز ما يثبت ذلك للإدارة.</label>
-              <label><input type="checkbox" id="agreeAccuracy"> أتحمّل مسؤولية صحة البيانات والإقرارات، وأتعهد بتصحيح البيانات أو طلب إيقاف الإعلان إذا تغيّرت أو سحب العامل موافقته.</label>
-              <label><input type="checkbox" id="agreeTerms"> أستخدم المنصة للبحث والتواصل وأتعهد بإتمام التعاقد وفق النموذج والإجراءات الرسمية دون تشغيل العامل خارج المهنة المصرح بها.</label>
-              <label><input type="checkbox" id="agreePrivacy"> قرأت سياسة الخصوصية وأوافق على معالجة بيانات هذا الطلب للغرض الموضح فيها.</label>
+              <label class="kafala-single-consent"><input type="checkbox" id="agreeAll"> أوافق على السياسات والشروط، وأقر أنني صاحب الصفة، وحصلت على موافقة العامل، وأن البيانات صحيحة، وسألتزم بالإجراءات الرسمية والخصوصية.</label>
             </div>
           </div>
-          <fieldset class="fcard" style="padding:14px;margin:14px 0;min-width:0">
-            <legend>موافقة العامل على العرض العام (اختياري)</legend>
-            <p>فعّل فقط ما وافق العامل على نشره خلال مدة الإعلان. احتفظ بإثبات موافقته وقدّمه للإدارة عند الطلب.</p>
-            <label style="display:block;margin-top:8px"><input type="checkbox" id="publishWorkerPhoto"> وافق العامل على نشر صورته.</label>
-            <label style="display:block;margin-top:8px"><input type="checkbox" id="publishWorkerDetails"> وافق العامل على نشر جنسيته ومهاراته.</label>
-          </fieldset>
-          <label style="display:block;margin:14px 0"><input type="checkbox" id="allowTransferWhatsapp" aria-describedby="whatsappSubmitReminder">
+          <details class="optional-worker-publication">
+            <summary>خيارات نشر إضافية بموافقة العامل (اختياري)</summary>
+            <p>انشر فقط البيانات التي وافق العامل على إظهارها. احتفظ بإثبات الموافقة وقدّمه للإدارة عند الطلب.</p>
+            <label><input type="checkbox" id="publishWorkerPhoto"> نشر صورة العامل</label>
+            <label><input type="checkbox" id="publishWorkerDetails"> نشر الجنسية والمهارات</label>
+          </details>
+          <label class="whatsapp-consent"><input type="checkbox" id="allowTransferWhatsapp">
             أؤكد أن رقم التواصل يخصني أو أنني مخوّل باستخدامه، وأوافق على إتاحته لزوار الإعلان عند التواصل عبر واتساب.
           </label>
           <div id="kafalaPinFields" style="margin:16px 0">
@@ -735,9 +738,6 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
           </div>
           <!-- PAYMENT -->
           <div class="pay-box">
-            <p id="whatsappSubmitReminder" style="background:#fff6df;color:#563a0c;border:1px solid #e8ce92;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px;text-align:start;line-height:1.6">
-              <strong>قبل الإرسال</strong> فعّل خيار التواصل عبر واتساب ليتمكن زوار الإعلان من مراسلتك مباشرة على رقم التواصل.
-            </p>
             <div id="kafala-pay-msg" role="status" aria-live="polite" style="font-size:13px;margin-bottom:10px"></div>
             <button class="stripe-btn" id="kafala-pay-btn" type="button" onclick="processPayment()">ادفع وأرسل الإعلان للمراجعة</button>
             <button class="nav-link" id="kafalaCancelEdit" type="button" hidden>الرجوع إلى الطلب</button>
@@ -826,7 +826,10 @@ async function loadListings() {
   const grid = document.getElementById('listingsGrid');
   grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)">جاري تحميل الإعلانات...</div>';
   try {
-    let {data,error} = await _db.rpc('saahl2_public_transfer_profiles_with_availability');
+    let {data,error} = await _db.rpc('saahl2_public_transfer_profiles_v2');
+    if (error && ['PGRST202','42883'].includes(error.code)) {
+      ({data,error} = await _db.rpc('saahl2_public_transfer_profiles_with_availability'));
+    }
     // The previous listing API remains compatible while the new function is being deployed.
     if (error && ['PGRST202','42883'].includes(error.code)) {
       ({data,error} = await _db.rpc('saahl2_public_transfer_profiles'));
@@ -839,6 +842,7 @@ async function loadListings() {
       nationality:row.nationality || '', skills:Array.isArray(row.skills) ? row.skills : [],
       photo:safeKafalaImageUrl(row.worker_photo_url),
       whatsappAvailable:row.whatsapp_available,
+      publication:row.starts_at?formatArabicDate(row.starts_at):'—',
       expiry:formatArabicDate(row.ends_at),
       daysLeft:Math.max(0, Math.ceil((new Date(row.ends_at) - Date.now()) / 86400000))
     }));
@@ -906,7 +910,7 @@ function renderListings(list) {
         ${l.nationality?`<div class="poster-detail"><b>الجنسية</b><span>${esc(l.nationality)}</span></div>`:''}
         ${l.skills.length?`<div class="poster-detail wide"><b>المهارات</b><span>${esc(l.skills.join('، '))}</span></div>`:''}
         ${l.whatsappAvailable===false?'<p class="transfer-contact-unavailable">واتساب غير مفعّل لهذا الإعلان.</p>':''}
-        <div class="poster-expiry">ينتهي الإعلان: ${esc(l.expiry)}</div>
+        <div class="poster-dates"><span>تاريخ الإعلان<b>${esc(l.publication)}</b></span><span>تاريخ الانتهاء<b>${esc(l.expiry)}</b></span></div>
         <button type="button" class="lcard-btn" onclick="openDetail('${esc(l.id)}')">${l.whatsappAvailable===false?'عرض بطاقة الإعلان':'بطاقة الاستفسار والتواصل'}</button>
       </div>
     </article>`;
@@ -951,7 +955,7 @@ function openDetail(id) {
     ...(l.skills.length ? [{lb:'المهارات',v:l.skills.join('، ')}] : []),
   ].map(i=>`<div class="dm-item"><div class="dm-item-lbl">${i.lb}</div><div class="dm-item-val">${kafalaEscape(i.v)}</div></div>`).join('');
   showTransferContactState(l);
-  document.getElementById('dm-expiry').textContent = `ينتهي الإعلان: ${l.expiry} — متبقي ${l.daysLeft} يوم`;
+  document.getElementById('dm-expiry').textContent = `تاريخ الإعلان: ${l.publication} · تاريخ الانتهاء: ${l.expiry} — متبقي ${l.daysLeft} يوم`;
   document.getElementById('detailOv').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -1103,6 +1107,6 @@ function toEnglishDigits(v){return String(v).replace(/[٠-٩۰-۹]/g,c=>String('
 document.querySelectorAll('input,textarea').forEach(el=>{el.addEventListener('input',()=>{if(el.type!=='file'&&el.type!=='checkbox'){const next=toEnglishDigits(el.value);if(next!==el.value)el.value=next;}})});
 </script>
 <script src="saahl-billing.js?v=8"></script>
-<script src="kafala-owner.js?v=15"></script>
+<script src="kafala-owner.js?v=16"></script>
 </body>
 </html>

@@ -499,7 +499,7 @@
   el('adDays').addEventListener('input', renderQuote);
   el('kafalaReloadPrice').addEventListener('click', refreshQuote);
 
-  const declarationIds = ['agreeWorker','agreeSponsor','agreeAccuracy','agreeTerms','agreePrivacy'];
+  const declarationIds = ['agreeAll'];
   window.processPayment = async () => {
     const msg = 'kafala-pay-msg';
     if (!validateForm()) return message(msg, 'أكمل الحقول المطلوبة.');
@@ -514,13 +514,6 @@
       if (!Number.isInteger(days) || days < 1 || days > 90) return message(msg, 'اختر مدة بين يوم واحد و90 يومًا.');
       if (!declarationIds.every(id => el(id).checked)) return message(msg, 'أكمل جميع إقرارات الإعلان قبل الإرسال.');
       if (!validPin(pin) || pin !== el('createOwnerPinAgain').value) return message(msg, 'أدخل 6 أرقام متطابقة في خانتي الرمز.');
-    }
-    const whatsappConsent = el('allowTransferWhatsapp');
-    if (!whatsappConsent.checked && !window.confirm(
-      'التواصل عبر واتساب غير مفعّل، لذلك لن يتمكن الزوار من مراسلتك. هل تريد متابعة الإرسال بدون واتساب؟'
-    )) {
-      whatsappConsent.focus();
-      return;
     }
     const button = el('kafala-pay-btn');
     button.disabled = true;
@@ -539,8 +532,8 @@
         const {data,error} = await _db.rpc('saahl2_submit_priced_transfer', {
           p_daily_rate:acceptedQuote.daily_rate,p_offer_id:acceptedQuote.offer_id,
           p_request:requestKey,p_number:number,p_pin:pin,p_days:days,p_fields:payload,
-          p_declarations:{version:'2026-11-21',worker_consent:el('agreeWorker').checked,current_sponsor:el('agreeSponsor').checked,
-            accuracy:el('agreeAccuracy').checked,official_procedure:el('agreeTerms').checked,privacy:el('agreePrivacy').checked}
+          p_declarations:{version:'2026-12-10',worker_consent:el('agreeAll').checked,current_sponsor:el('agreeAll').checked,
+            accuracy:el('agreeAll').checked,official_procedure:el('agreeAll').checked,privacy:el('agreeAll').checked}
         });
         if (error?.code === 'P4100') {
           requestNumber = null;
