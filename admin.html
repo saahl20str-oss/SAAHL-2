@@ -1576,7 +1576,8 @@ function appendAdminAdRevisionHistory(ad,card){
  const wrap=document.createElement('section');wrap.className='admin-ad-history';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-ad-history-toggle';toggle.setAttribute('aria-expanded','false');
  const label=document.createElement('span');label.textContent='سجل ملاحظات الإعلان';
- const count=document.createElement('span');count.className='admin-ad-history-count';count.textContent=entries.length>99?'99+':String(entries.length);
+ const pendingCount=ad.status==='changes_requested'?1:0;
+ const count=document.createElement('span');count.className='admin-ad-history-count';count.textContent=String(pendingCount);count.hidden=!pendingCount;
  toggle.append(label,count);
  const list=document.createElement('div');list.className='admin-ad-history-list';list.hidden=true;
  if(adminStripRevisionHistoryError){const error=document.createElement('p');error.textContent='تعذر تحميل سجل الملاحظات الآن. حدّث القائمة وحاول مرة أخرى.';list.append(error);}
