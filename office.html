@@ -1085,7 +1085,8 @@ function appendWorkerAdRevisionHistory(worker,controls){
   const toggle=document.createElement('button');toggle.type='button';toggle.className='worker-ad-history-toggle';
   toggle.setAttribute('aria-expanded','false');
   const label=document.createElement('span');label.textContent='سجل ملاحظات الإعلان';
-  const count=document.createElement('span');count.textContent=String(entries.length);count.className='office-ad-badge';
+  const pendingCount=ads.filter(ad=>ad.status==='changes_requested').length;
+  const count=document.createElement('span');count.textContent=pendingCount>99?'99+':String(pendingCount);count.className='office-ad-badge';count.hidden=!pendingCount;
   toggle.append(label,count);
   const list=document.createElement('div');list.className='worker-ad-history-list';list.hidden=true;
   const eventNames={revision_requested:'طلب تعديل من الإدارة',revision_submitted:'إعادة إرسال التعديل من المعلن'};
