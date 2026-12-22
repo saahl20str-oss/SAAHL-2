@@ -735,7 +735,8 @@ async function prepareAdminMfa(user){
   const {error}=await adminTimeout(db.auth.mfa.unenroll({factorId:factor.id}),12000,'تنظيف إعداد تحقق غير مكتمل');
   if(error)throw error;
  }
- const {data:enrollment,error:enrollError}=await adminTimeout(db.auth.mfa.enroll({factorType:'totp',friendlyName:'SAAHL+ Admin'}),15000,'إعداد تطبيق المصادقة');
+ const setupName='SAAHL+ Admin '+Date.now().toString(36).slice(-6).toUpperCase();
+ const {data:enrollment,error:enrollError}=await adminTimeout(db.auth.mfa.enroll({factorType:'totp',friendlyName:setupName}),15000,'إعداد تطبيق المصادقة');
  if(enrollError)throw enrollError;
  if(!enrollment?.id||!enrollment?.totp?.qr_code)throw new Error('لم تُنشأ بيانات إعداد تطبيق المصادقة.');
  adminMfaPending={factorId:enrollment.id,setup:true};
