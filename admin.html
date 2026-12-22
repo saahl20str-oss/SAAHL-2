@@ -707,7 +707,7 @@ async function adminRoleCheck(user){
  if(!user?.id)return {ok:false,reason:'لا توجد جلسة دخول صالحة.'};
  const {data,error}=await adminTimeout(db.rpc('is_saahl_admin'),12000,'التحقق من صلاحية الإدارة');
  if(error)return {ok:false,reason:'تعذّر التحقق من صلاحية الإدارة: '+error.message};
- if(data!==true)return {ok:false,reason:'تعذّر إثبات صلاحية الآدمن بعد التحقق بخطوتين.',notAdmin:true};
+ if(data!==true)return {ok:false,reason:'تعذّر إثبات صلاحية حساب الآدمن.',notAdmin:true};
  return {ok:true};
 }
 async function prepareAdminMfa(user){
@@ -788,11 +788,14 @@ async function doLogin(){
  try{
   const {data,error}=await adminTimeout(db.auth.signInWithPassword({email,password}),15000,'تسجيل الدخول');
   if(error){adminLoginMessage(error.message?.includes('Invalid login credentials')?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':'تعذّر تسجيل الدخول: '+(error.message||'خطأ غير معروف'));return;}
-  const next=await prepareAdminMfa(data?.user);
-  if(next?.notAdmin){adminLoginMessage('الحساب لا يحمل صلاحية الآدمن.');return;}
-  if(next?.pending)return;
   const check=await adminRoleCheck(data?.user);
-  if(!check.ok){adminLoginMessage(check.reason);if(check.notAdmin)await db.auth.signOut();return;}
+  if(!check.ok){
+   adminLoginMessage(check.reason);
+   await db.auth.signOut();
+   return;
+  }
+  adminLoginMessage('');
+  resetAdminMfaView();
   showApp();
  }catch(error){
   adminLoginMessage('تعذّر إكمال تسجيل الدخول: '+(error?.message||'تحقق من الاتصال بالإنترنت.'));
