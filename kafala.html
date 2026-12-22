@@ -884,7 +884,7 @@ function renderListings(list) {
   document.getElementById('listCount').textContent = list.length;
   const grid = document.getElementById('listingsGrid');
   if (!list.length) {
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px"><div style="font-size:15px;font-weight:700;color:var(--dark);margin-bottom:8px">لا توجد نتائج</div><div style="font-size:13px;color:var(--muted)">جرب تغيير فلاتر البحث</div></div>';
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px"><div style="font-size:15px;font-weight:700;color:var(--dark);margin-bottom:8px">لا توجد إعلانات منشورة حاليًا</div></div>';
     return;
   }
   grid.innerHTML = visibleList.map(l => {
